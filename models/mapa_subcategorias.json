@@ -1614,7 +1614,6 @@
       "Prueba 1.2",
       "Prueba 1.3"
     ],
-<<<<<<< HEAD
     "('Conauto', 'Proyectos')": [
       "CDA: Outsourcing TI",
       "CONAUTO: Plan de Documentación Interfases y Desarrollo",
@@ -1671,8 +1670,6 @@
       "Prueba 1.2",
       "Prueba 1.3"
     ],
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     "('Coopera', 'PUNTOS12. Servicios de infraestructura')": [
       "PUNTOS12.1 Instalación o modificación de infraestructura.",
       "PUNTOS12.2 Revisión y diagnóstico de infraestructura"
@@ -2972,7 +2969,6 @@
       "FINBE1.1. Depuración de Mes"
     ],
     "('Gconsultores', 'GCTI 01. Apoyo administrativo')": [
-<<<<<<< HEAD
       "1.1 Generación de encuestas de calidad",
       "1.10 OT",
       "1.11 Gestión Administrativa",
@@ -2989,9 +2985,6 @@
       "2.1 Licencias windows Server",
       "2.2 ISO de Windows Server",
       "2.3 Instalación de Windows Server"
-=======
-      "1.8  Solicitud de información"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     ],
     "('Gconsultores', 'GCTI 03. Correo Electrónico')": [
       "3.1 Creación de buzón",
@@ -3206,7 +3199,6 @@
     ],
     "('Gconsultores', 'GESTI 02. Compras')": [
       "Adquisicion de equipo de computo",
-<<<<<<< HEAD
       "Compra de accesorios de equipo de computo",
       "Compra de certificados",
       "Compra de licencias",
@@ -3254,12 +3246,6 @@
     "('Gconsultores', 'PUNTOS11. Servicio IIS')": [
       "PUNTOS11.1 Falla de Directorio IIS",
       "PUNTOS11.2 Generar Certificados"
-=======
-      "Compra de certificados"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
-    ],
-    "('Gconsultores', 'Gestion de compras')": [
-      "Adquisicion de equipo de computo"
     ],
     "('Gconsultores', 'PUNTOS12. Servicios de infraestructura')": [
       "PUNTOS 12.3 Revision de maquina virtual",
@@ -4421,7 +4407,6 @@
       "FINBE1.1. Depuración de Mes"
     ],
     "('Integra', 'GCTI 01. Apoyo administrativo')": [
-<<<<<<< HEAD
       "1.1 Generación de encuestas de calidad",
       "1.10 OT",
       "1.11 Gestión Administrativa",
@@ -4459,9 +4444,6 @@
     ],
     "('Integra', 'PUNTOS09. Project server')": [
       "PUNTOS9.2 Falla de una cuenta de usuario de project"
-=======
-      "1.8  Solicitud de información"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     ],
     "('Integra', 'PUNTOS12. Servicios de infraestructura')": [
       "PUNTOS12.1 Instalación o modificación de infraestructura.",
@@ -7679,7 +7661,6 @@
       "UNIR 11.6 Falla en Servicio Citrix"
     ],
     "('UNIR', 'UNIR12 Servicio de Respaldo de Información')": [
-<<<<<<< HEAD
       "UNIR 12.1 Backup Servidor ISA Admin",
       "UNIR 12.2 Backup Servidor ISA Alumnos",
       "UNIR 12.3 Backup Datos FileServer",
@@ -7694,9 +7675,6 @@
     "('UNIR', 'UNIR14. Servicio de gestion de proyectos')": [
       "UNIR14.1 Seguimiento a solicitudes de desarrollo de software.",
       "UNIR14.2 Administración de Proyectos"
-=======
-      "UNIR 12.3 Backup Datos FileServer"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     ],
     "('UNIR', 'UNIR15 Servicio de apoyo actividades administrativas')": [
       "UNIR15.1 Credencialización",
@@ -7709,13 +7687,10 @@
       "UNIR16.2 Problemas de logeo a internet",
       "UNIR16.3 No se despliega pagina de acceso a internet",
       "UNIR16.4 Lentitud en  servicio de internet",
-<<<<<<< HEAD
       "UNIR16.5 Desconexión al servicio de internet",
       "UNIR16.6 Fallo por bloqueo a pagina web",
       "UNIR16.7 Monitoreo de trafico de red",
       "UNIR16.8 Configuración de filtrado de contenido web",
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
       "UNIR16.9 Administración de ancho de banda."
     ],
     "('UNIR', 'UNIR17. Soporte a aplicaciones')": [
@@ -8706,7 +8681,6 @@
       "3.2 Capacitación presencial"
     ],
     "GCTI 01. Apoyo administrativo": [
-<<<<<<< HEAD
       "1.1 Generación de encuestas de calidad",
       "1.10 OT",
       "1.11 Gestión Administrativa",
@@ -8723,9 +8697,6 @@
       "2.1 Licencias windows Server",
       "2.2 ISO de Windows Server",
       "2.3 Instalación de Windows Server"
-=======
-      "1.8  Solicitud de información"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     ],
     "GCTI 03. Correo Electrónico": [
       "3.1 Creación de buzón",
@@ -8941,7 +8912,6 @@
     ],
     "GESTI 02. Compras": [
       "Adquisicion de equipo de computo",
-<<<<<<< HEAD
       "Compra de accesorios de equipo de computo",
       "Compra de certificados",
       "Compra de licencias",
@@ -8954,12 +8924,6 @@
     ],
     "KANANFLEET 01. Administración de infraestructura azure ": [
       "KANANFLEET 1.1 Alta de cliente"
-=======
-      "Compra de certificados"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
-    ],
-    "Gestion de compras": [
-      "Adquisicion de equipo de computo"
     ],
     "MST Especializada.- SAP": [
       "Falla de aplicación SAP",
@@ -9089,11 +9053,8 @@
       "PUNTOS31.1 Fallas de Windows Server"
     ],
     "Proyectos": [
-<<<<<<< HEAD
       "CDA: Outsourcing TI",
       "CONAUTO: Plan de Documentación Interfases y Desarrollo",
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
       "GESTI: Telered (Consultoria 1)",
       "GRUPO FASA: Definición de RFP",
       "INFRAESTRUCTURA: GEY",
@@ -9213,7 +9174,6 @@
       "UNIR 11.6 Falla en Servicio Citrix"
     ],
     "UNIR12 Servicio de Respaldo de Información": [
-<<<<<<< HEAD
       "UNIR 12.1 Backup Servidor ISA Admin",
       "UNIR 12.2 Backup Servidor ISA Alumnos",
       "UNIR 12.3 Backup Datos FileServer",
@@ -9228,9 +9188,6 @@
     "UNIR14. Servicio de gestion de proyectos": [
       "UNIR14.1 Seguimiento a solicitudes de desarrollo de software.",
       "UNIR14.2 Administración de Proyectos"
-=======
-      "UNIR 12.3 Backup Datos FileServer"
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
     ],
     "UNIR15 Servicio de apoyo actividades administrativas": [
       "UNIR15.1 Credencialización",
@@ -9243,13 +9200,10 @@
       "UNIR16.2 Problemas de logeo a internet",
       "UNIR16.3 No se despliega pagina de acceso a internet",
       "UNIR16.4 Lentitud en  servicio de internet",
-<<<<<<< HEAD
       "UNIR16.5 Desconexión al servicio de internet",
       "UNIR16.6 Fallo por bloqueo a pagina web",
       "UNIR16.7 Monitoreo de trafico de red",
       "UNIR16.8 Configuración de filtrado de contenido web",
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
       "UNIR16.9 Administración de ancho de banda."
     ],
     "UNIR17. Soporte a aplicaciones": [

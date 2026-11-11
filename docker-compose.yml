@@ -66,25 +66,6 @@ services:
     volumes:
       - ./api-admin/app:/app/app
 
-  api-admin:
-    build:
-      context: ./api-admin
-      dockerfile: Dockerfile
-    container_name: api-admin
-    restart: always
-    depends_on:
-      - db
-      - api
-    environment:
-      DATABASE_URL: ${DATABASE_URL}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES}
-      API_ML_BASE_URL: http://api:8000
-    ports:
-      - "8002:8000"
-    volumes:
-      - ./api-admin/app:/app/app
-
   api-proactivanet:
     build:
       context: ./proactivanetRPA

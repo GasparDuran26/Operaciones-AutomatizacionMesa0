@@ -9,12 +9,8 @@ import logging
 import json
 from datetime import datetime
 from unidecode import unidecode
-<<<<<<< HEAD
 from fastapi import Body, FastAPI,Depends, HTTPException, status, BackgroundTasks, UploadFile, File
 from fastapi.responses import FileResponse
-=======
-from fastapi import Body, FastAPI,Depends, HTTPException, status, BackgroundTasks
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 from pydantic import BaseModel
 from typing import List, Union, Literal
 import smtplib
@@ -29,11 +25,8 @@ import uuid
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security import HTTPBasicCredentials
 from jose import jwt, JWTError
-<<<<<<< HEAD
 import io
 import shutil
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ALGORITHM = "HS256"
@@ -207,7 +200,40 @@ def verificar_admin(
         return user["username"]
 
     raise HTTPException(status_code=401, detail="Falta autenticación", headers={"WWW-Authenticate": "Bearer"})
-    
+
+def _verificar_roles(*roles_permitidos: str):
+    def _dep(
+        token: str = Depends(oauth2_scheme_admin),
+        basic: HTTPBasicCredentials = Depends(HTTPBasic(auto_error=False)),
+    ):
+        # Camino 1: Bearer JWT (api-admin reenviando el token del usuario)
+        if token:
+            try:
+                payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            except JWTError:
+                raise HTTPException(status_code=401, detail="Token inválido o expirado")
+            if payload.get("role") not in roles_permitidos:
+                raise HTTPException(status_code=403, detail=f"Rol '{payload.get('role')}' no autorizado")
+            return payload.get("sub")
+
+        # Camino 2: Basic Auth (n8n u otro cliente de servicio)
+        if basic:
+            query = text("SELECT username, password_hash, role, is_active FROM api_users WHERE username = :u")
+            with engine.connect() as conn:
+                user = conn.execute(query, {"u": basic.username}).mappings().first()
+            if not user or not user["is_active"] or not verify_password(basic.password, user["password_hash"]):
+                raise HTTPException(status_code=401, detail="Credenciales inválidas")
+            if user["role"] not in roles_permitidos:
+                raise HTTPException(status_code=403, detail=f"Rol '{user['role']}' no autorizado")
+            return user["username"]
+
+        raise HTTPException(status_code=401, detail="Falta autenticación", headers={"WWW-Authenticate": "Bearer"})
+    return _dep
+
+
+verificar_admin = _verificar_roles("admin")
+verificar_admin_o_revisor = _verificar_roles("admin", "revisor")
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -462,7 +488,7 @@ def _validar_csv_subido(cfg: dict, ruta_actual: str, raw: bytes):
 
 
 @app.get("/datasets")
-def listar_datasets(username: str = Depends(verificar_admin)):
+def listar_datasets(username: str = Depends(verificar_admin_o_revisor)):
     resultado = []
     for key, cfg in DATASETS.items():
         ruta = os.path.join(DATA_DIR, cfg["archivo"])
@@ -483,7 +509,7 @@ def listar_datasets(username: str = Depends(verificar_admin)):
 
 @app.get("/datasets/{key}/preview")
 def preview_dataset(key: str, limit: int = 100, offset: int = 0,
-                    username: str = Depends(verificar_admin)):
+                    username: str = Depends(verificar_admin_o_revisor)):
     cfg, ruta = _dataset_cfg(key)
     if not os.path.exists(ruta):
         raise HTTPException(404, "El archivo no existe")
@@ -511,7 +537,7 @@ def preview_dataset(key: str, limit: int = 100, offset: int = 0,
 
 
 @app.get("/datasets/{key}/download")
-def descargar_dataset(key: str, username: str = Depends(verificar_admin)):
+def descargar_dataset(key: str, username: str = Depends(verificar_admin_o_revisor)):
     cfg, ruta = _dataset_cfg(key)
     if not os.path.exists(ruta):
         raise HTTPException(404, "El archivo no existe")
@@ -592,194 +618,10 @@ def limpiar_texto(texto):
 
     return texto.strip()
 
-<<<<<<< HEAD
 # ============================================================
 # Persistencia de predicciones (tabla central `predicciones`)
 # ============================================================
 
-=======
-# # funcion upsert para tabla de resumen de tickets pendientes
-# def upsert_resumen_feedback(
-#     ticket_id, titulo, descripcion,
-#     dimension,
-#     valor, valor_id, confianza
-# ):
-#     columnas = {
-#         "tipo":         ("tipo_valor",         "tipo_id",         "tipo_confianza",         "tipo_revision"),
-#         "categoria":    ("categoria_valor",     "categoria_id",    "categoria_confianza",    "categoria_revision"),
-#         "subcategoria": ("subcategoria_valor",  "subcategoria_id", "subcategoria_confianza", "subcategoria_revision"),
-#     }
-#     col_valor, col_id, col_conf, col_rev = columnas[dimension]
-
-#     query = text(f"""
-#         INSERT INTO ticket_feedback_resumen (
-#             id, incident_title, description,
-#             {col_valor}, {col_id}, {col_conf}, {col_rev},
-#             fecha_actualizacion
-#         )
-#         VALUES (
-#             :id, :titulo, :descripcion,
-#             :valor, :valor_id, :confianza, 'pendiente',
-#             NOW()
-#         )
-#         ON CONFLICT (id) DO UPDATE SET
-#             {col_valor} = EXCLUDED.{col_valor},
-#             {col_id}    = EXCLUDED.{col_id},
-#             {col_conf}  = EXCLUDED.{col_conf},
-#             {col_rev}   = 'pendiente',
-#             incident_title      = EXCLUDED.incident_title,
-#             description         = EXCLUDED.description,
-#             fecha_actualizacion = NOW()
-#     """)
-
-#     try:
-#         with engine.connect() as conn:
-#             conn.execute(query, {
-#                 "id":        ticket_id,
-#                 "titulo":    titulo,
-#                 "descripcion": descripcion,
-#                 "valor":     valor,
-#                 "valor_id":  valor_id,
-#                 "confianza": confianza
-#             })
-#             conn.commit()
-#         logger.info(f"[resumen] upsert {dimension}: {ticket_id}")
-#     except Exception as e:
-#         logger.error(f"Error en upsert_resumen_feedback ({dimension}): {e}")
-
-# # funcion upsert para registrar tipo cuando se corrija todo el ticket
-# def _upsert_correccion_tipo_feedback(conn, ticket_id, tipo_id_corregido, resumen_row, ml_revision):
-#     titulo         = resumen_row["incident_title"]
-#     descripcion    = resumen_row["description"]
-#     valor_original = resumen_row["tipo_valor"]
-#     id_original    = resumen_row["tipo_id"]
-#     conf_original  = resumen_row["tipo_confianza"]
-
-#     query = text("""
-#         INSERT INTO tickets_feedback (
-#             id, incident_title, description,
-#             padtypes_id_predicho, tipo_predicho,
-#             confianza, fecha,
-#             ml_revision, used_for_training, padtypes_id_corregido
-#         )
-#         VALUES (
-#             :id, :titulo, :descripcion,
-#             :id_original, :valor_original,
-#             :conf_original, NOW(),
-#             :ml_revision, false, :tipo_id_corregido
-#         )
-#         ON CONFLICT (id) DO UPDATE SET
-#             padtypes_id_corregido = EXCLUDED.padtypes_id_corregido,
-#             ml_revision            = :ml_revision
-#     """)
-#     conn.execute(query, {
-#         "id": ticket_id, "titulo": titulo, "descripcion": descripcion,
-#         "id_original": id_original, "valor_original": valor_original,
-#         "conf_original": conf_original, "tipo_id_corregido": tipo_id_corregido,
-#         "ml_revision": ml_revision
-#     })
-
-# # funcion upsert para registrar categoria cuando se corrija todo el ticket
-# def _upsert_correccion_categoria_feedback(
-#     conn, ticket_id, client_id, cliente_nombre,
-#     tipo_modelo, id_corregido, resumen_row, ml_revision
-# ):
-#     titulo = resumen_row["incident_title"]
-#     descripcion = resumen_row["description"]
-
-#     if tipo_modelo == "categoria":
-#         valor_original = resumen_row["categoria_valor"]
-#         id_original    = resumen_row["categoria_id"]
-#         conf_original  = resumen_row["categoria_confianza"]
-#     else:
-#         valor_original = resumen_row["subcategoria_valor"]
-#         id_original    = resumen_row["subcategoria_id"]
-#         conf_original  = resumen_row["subcategoria_confianza"]
-
-#     query = text("""
-#         INSERT INTO categoria_feedback (
-#             id, incident_title, description,
-#             client_id, cliente_nombre,
-#             categoria_predicha, categoria_id_predicha,
-#             confianza, tipo_modelo, fecha,
-#             ml_revision, used_for_training, categoria_id_corregida
-#         )
-#         VALUES (
-#             :id, :titulo, :descripcion,
-#             :client_id, :cliente_nombre,
-#             :valor_original, :id_original,
-#             :conf_original, :tipo_modelo, NOW(),
-#             :ml_revision, false, :id_corregido
-#         )
-#         ON CONFLICT (id, tipo_modelo) DO UPDATE SET
-#             categoria_id_corregida = EXCLUDED.categoria_id_corregida,
-#             ml_revision            = :ml_revision
-#     """)
-#     conn.execute(query, {
-#         "id": ticket_id, "titulo": titulo, "descripcion": descripcion,
-#         "client_id": client_id, "cliente_nombre": cliente_nombre,
-#         "valor_original": valor_original, "id_original": id_original,
-#         "conf_original": conf_original, "tipo_modelo": tipo_modelo,
-#         "id_corregido": id_corregido, "ml_revision": ml_revision
-#     })
-
-# # registrar baja confianza
-
-# def registrar_baja_confianza_tipo(ticket_id, titulo, descripcion, padtypes_predicho, confianza):
-
-#     mapa_tipos = {v: k for k, v in mapa_ids.items()}
-#     tipo_predicho = mapa_tipos.get(padtypes_predicho, "Otros")
-
-#     query = text("""
-#         INSERT INTO tickets_feedback (
-#             id,
-#             incident_title,
-#             description,
-#             padtypes_id_predicho,
-#             tipo_predicho,
-#             confianza,
-#             fecha,
-#             ml_revision,
-#             used_for_training,
-#             padtypes_id_corregido
-#         )
-#         VALUES (
-#             :id,
-#             :titulo,
-#             :descripcion,
-#             :pad_id,
-#             :tipo,
-#             :confianza,
-#             :fecha,
-#             'pendiente',
-#             false,
-#             NULL
-#         )
-#         ON CONFLICT (id) DO NOTHING
-#     """)
-
-#     try:
-#         with engine.connect() as conn:
-#             conn.execute(query, {
-#                 "id": ticket_id,
-#                 "titulo": titulo,
-#                 "descripcion": descripcion,
-#                 "pad_id": padtypes_predicho,
-#                 "tipo": tipo_predicho,
-#                 "confianza": confianza,
-#                 "fecha": datetime.now()
-#             })
-#             conn.commit()
-#             logger.info(f"Ticket registrado por baja confianza: {ticket_id} - {tipo_predicho} ({confianza:.2f})")
-
-#     except Exception as e:
-#         logger.error(f"Error insertando en DB: {e}")
-
-# ============================================================
-# Persistencia de predicciones (tabla central `predicciones`)
-# ============================================================
-
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 def _revision_inicial(confianza: float) -> str:
     """Toda predicción se registra. Si pasa el confidence_threshold
     no necesita revisión humana ('NA'); si no lo pasa, queda

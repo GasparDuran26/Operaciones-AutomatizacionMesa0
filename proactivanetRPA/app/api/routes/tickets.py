@@ -25,7 +25,7 @@ security = HTTPBasic(auto_error=False)
 
 # ------------------------
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+from app.db import engine
 
 router = APIRouter()
 
@@ -52,11 +52,6 @@ class TicketBatchResponse(BaseModel):
     success: int
     failed: int
     results: List[TicketResult]
-
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True
-)
 
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt()

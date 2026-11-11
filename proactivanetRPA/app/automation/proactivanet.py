@@ -7,6 +7,8 @@ import re
 from datetime import datetime
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import Playwright, expect
+from contextlib import contextmanager
+from app.automation.errors import AutomationError
 
 from sqlalchemy import create_engine, text
 
@@ -19,8 +21,20 @@ USER = os.getenv("PROACTIVA_USER")
 PASS = os.getenv("PROACTIVA_PASSWORD")
 ACENTO = "\u00b4"
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+from app.db import engine
+
+@contextmanager
+def paso(page, nombre: str, reintentable: bool = True):
+    try:
+        yield
+    except AutomationError:
+        raise
+    except PlaywrightTimeoutError as e:
+        take_screenshot(page, f"{nombre}_timeout")
+        raise AutomationError(nombre, f"Timeout en '{nombre}': {e}", reintentable) from e
+    except Exception as e:
+        take_screenshot(page, f"{nombre}_error")
+        raise AutomationError(nombre, f"Error en '{nombre}': {e}", reintentable) from e
 
 def is_logged_in(page):
     try:
@@ -80,15 +94,11 @@ def ensure_session(context, page, username, password):
         log("warning", "No se pudo guardar el estado de sesión", error=str(e))
 
 def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcategoria):
-    try:
+    with paso(page, "sesion"):
         ensure_session(context, page, USER, PASS)
-    except Exception as e:
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "sesion",
-                                         f"Error al establecer sesión: {e}")
-        raise Exception(f"Error al establecer sesión antes de buscar ticket '{incident_code}': {e}")
 
     # Buscar en el top frame
-    try:
+    with paso(page, "busqueda"):
         top_frame = page.frame_locator("iframe[name='pawMenuTopFrame']")
         page.wait_for_timeout(2000)
         search_input = top_frame.locator("#pawTheFind input")
@@ -97,36 +107,16 @@ def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcat
         search_input.fill(incident_code)
         search_input.press("Enter")
         log("info", f"Búsqueda ejecutada para ticket '{incident_code}'")
-    except PlaywrightTimeoutError as e:
-        take_screenshot(page, "search_input_timeout")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "busqueda",
-                                         f"Timeout al buscar el ticket en el top frame: {e}")
-        raise Exception(f"Timeout al intentar buscar el ticket '{incident_code}' en el top frame: {e}")
-    except Exception as e:
-        take_screenshot(page, "search_input_error")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "busqueda",
-                                         f"Error al buscar el ticket: {e}")
-        raise Exception(f"Error al buscar el ticket '{incident_code}': {e}")
 
     # Esperar resultados
-    try:
+    with paso(page, "busqueda_resultados"):
         content_frame = page.frame_locator("iframe[name='pawContentFrame']")
         right_frame = content_frame.frame_locator("iframe[name='rightFrame']")
         rows = right_frame.locator("#pawTheTb tbody tr[class*='pawPTableTbDtTr']")
         rows.first.wait_for(timeout=10000)
-    except PlaywrightTimeoutError as e:
-        take_screenshot(page, "results_timeout")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "busqueda_resultados",
-                                         f"Timeout esperando resultados de búsqueda: {e}")
-        raise Exception(f"Timeout esperando resultados de búsqueda para '{incident_code}': {e}")
-    except Exception as e:
-        take_screenshot(page, "results_error")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "busqueda_resultados",
-                                         f"Error al cargar resultados de búsqueda: {e}")
-        raise Exception(f"Error al cargar resultados de búsqueda para '{incident_code}': {e}")
 
     # Abrir el ticket
-    try:
+    with paso(page, "abrir_ticket"):
         row = rows.filter(has_text=incident_code).first
         if row.count() == 0:
             raise Exception(f"Ticket '{incident_code}' no encontrado en los resultados")
@@ -134,69 +124,23 @@ def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcat
         log("info", "Ticket abierto", incident_code=incident_code)
         page.wait_for_load_state("networkidle")
         page.wait_for_timeout(6000)
-    except Exception as e:
-        take_screenshot(page, "open_ticket_error")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "abrir_ticket",
-                                         f"Error al abrir el ticket: {e}")
-        raise Exception(f"Error al abrir el ticket '{incident_code}': {e}")
+
 
     # Click en pestaña GENERAL y botón editar
-    try:
-        page.locator("iframe[name=\"pawContentFrame\"]").content_frame \
-            .locator("iframe[name=\"rightFrame\"]").content_frame \
-            .locator("span").filter(has_text="GENERAL").nth(1).click()
-
-        # search_edit_button = right_frame.locator("#pageEditBtn img")
-        # search_edit_button.click()
-        # page.wait_for_load_state("networkidle")
-        # page.wait_for_timeout(6000)
-        # log("info", "Modo edición activado")
+    with paso(page, "modo_edicion"):
         activar_modo_edicion(page, right_frame)
-    except PlaywrightTimeoutError as e:
-        take_screenshot(page, "edit_button_timeout")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "modo_edicion",
-                                         f"Timeout al activar modo edición: {e}")
-        raise Exception(f"Timeout al activar modo edición del ticket '{incident_code}': {e}")
-    except Exception as e:
-        take_screenshot(page, "edit_button_error")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "modo_edicion",
-                                         f"Error al activar modo edición: {e}")
-        raise Exception(f"Error al activar modo edición del ticket '{incident_code}': {e}")
 
     # Ejecutar pasos de edición
-
-    try:
+    with paso(page, "tipo"):
         select_ticket_type(page, tipo)
-    except Exception as e:
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "tipo",
-                                         f"Error al seleccionar tipo de ticket: {e}")
-        raise Exception(f"Error al seleccionar tipo de ticket '{tipo}': {e}")
 
-    try:
+    with paso(page, "categoria"):
         select_category_and_subcategory(page, categoria, subcategoria)
-    except Exception as e:
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "categoria",
-                                         f"Error al seleccionar categoría '{categoria}/{subcategoria}': {e}")
-        raise Exception(f"Error al seleccionar categoría '{categoria}/{subcategoria}': {e}")
 
-    try:
-        info_adicional = _obtener_info_adicional()
-    except Exception as e:
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "informacion_adicional",
-                                         f"Error al obtener configuración de información adicional: {e}")
-        raise Exception(f"Error al obtener configuración de información adicional: {e}")
+    with paso(page, "informacion_adicional"):
+        fill_additional_info(page, _obtener_info_adicional())
 
-    try:
-        fill_additional_info(page, info_adicional)
-    except Exception as e:
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "informacion_adicional",
-                                         f"Error al llenar información adicional: {e}")
-        raise Exception(f"Error al llenar información adicional: {e}")
-
-    try:
-        save_ticket(page, incident_code, tipo, categoria, subcategoria)
-    except Exception as e:
-        raise Exception(f"Error al guardar el ticket '{incident_code}': {e}")
+    save_ticket(page, incident_code)
 
 def activar_modo_edicion(page, right_frame, intentos=3):
     real_frame = lambda: next((f for f in page.frames if f.name == "rightFrame"), None)
@@ -605,14 +549,17 @@ def _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria
             incident_code=incident_code, paso=paso, db_error=str(db_error))
 
 
-def save_ticket(page, incident_code=None, tipo=None, categoria=None, subcategoria=None):
+def save_ticket(page, incident_code=None):
     right_frame_real = next(
         (f for f in page.frames if f.name == "rightFrame"), None
     )
     if not right_frame_real:
-        raise Exception("No se encontró el frame 'rightFrame' al intentar guardar el ticket")
+        raise AutomationError(
+            "guardado",
+            "No se encontró el frame 'rightFrame' al intentar guardar el ticket",
+        )
 
-    # Proactivanet reporta errores de validación mediante un windows alert
+    # Proactivanet reporta errores de validación mediante un window alert
     dialog_info = {"appeared": False, "message": None}
 
     def handle_dialog(dialog):
@@ -634,37 +581,24 @@ def save_ticket(page, incident_code=None, tipo=None, categoria=None, subcategori
         page.wait_for_timeout(3000)
     except PlaywrightTimeoutError as e:
         take_screenshot(page, "save_btn_timeout")
-        page.remove_listener("dialog", handle_dialog)
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "guardado",
-                                         f"Timeout al intentar guardar: {e}")
-        raise Exception(f"Timeout al intentar guardar el ticket: {e}")
+        raise AutomationError("guardado", f"Timeout al intentar guardar: {e}") from e
     except Exception as e:
         take_screenshot(page, "save_error")
+        raise AutomationError("guardado", f"Error inesperado al guardar: {e}") from e
+    finally:
         page.remove_listener("dialog", handle_dialog)
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "guardado",
-                                         f"Error inesperado al guardar: {e}")
-        raise Exception(f"Error al guardar el ticket: {e}")
-
-    page.remove_listener("dialog", handle_dialog)
 
     # Caso 1: Proactivanet mostró un alert de validación (campos vacíos, etc.)
     if dialog_info["appeared"]:
         take_screenshot(page, "save_validation_error")
-        _registrar_error_automatizacion(incident_code, tipo, categoria, subcategoria, "guardado",
-                                         dialog_info["message"])
-        raise Exception(
-            f"El ticket '{incident_code}' no se guardó — Proactivanet reportó: {dialog_info['message']}"
-        )
+        raise AutomationError("guardado", dialog_info["message"], reintentable=False)
 
     # Caso 2: no hubo alert, pero tampoco se confirma el regreso a modo lectura
     if not _verificar_modo_lectura(right_frame_real):
         take_screenshot(page, "save_unconfirmed")
-        _registrar_error_automatizacion(
-            incident_code, tipo, categoria, subcategoria, "guardado",
-            "No se pudo confirmar el guardado: no reapareció el botón de edición (#pageEditBtn) tras guardar",
-        )
-        raise Exception(
-            f"No se pudo confirmar que el ticket '{incident_code}' se guardó correctamente"
+        raise AutomationError(
+            "guardado",
+            "No se pudo confirmar el guardado (no reapareció #pageEditBtn)",
         )
 
     # Caso 3: guardado confirmado

@@ -11,13 +11,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 import joblib
-<<<<<<< HEAD
 import torch
-=======
-import json
-import os
-from datetime import datetime
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 from sentence_transformers import SentenceTransformer
 from sklearn.model_selection import train_test_split
@@ -34,16 +28,10 @@ from relacion_clientes import cargar_relacion_cliente_categorias
 # CONFIGURACIÓN
 # =============================================================================
 
-<<<<<<< HEAD
 DATASET_PATH     = "../data/dataset-training-category.csv"
 CATEGORIAS_PATH  = "../data/categorias-activas.csv"
 CLIENTES_PATH    = "../data/clientes.csv"
 RELACION_PATH    = "../data/clientes-categorias.csv"
-=======
-DATASET_PATH    = "../data/dataset-training-category.csv"
-CATEGORIAS_PATH = "../data/categorias-activas.csv"
-CLIENTES_PATH   = "../data/clientes.csv"   
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 MODEL_OUTPUT_DIR = "../models/"
 
 os.makedirs(MODEL_OUTPUT_DIR, exist_ok=True)
@@ -75,6 +63,7 @@ def crear_clasificador():
     # CalibratedClassifierCV para obtener probabilidades
     return CalibratedClassifierCV(svc, cv=3)
 
+
 # =============================================================================
 # 1. CARGAR DATOS
 # =============================================================================
@@ -82,10 +71,7 @@ def crear_clasificador():
 data = pd.read_csv(DATASET_PATH, sep=";")
 cats = pd.read_csv(CATEGORIAS_PATH, sep=";")
 clientes = pd.read_csv(CLIENTES_PATH, sep=";")
-<<<<<<< HEAD
 relacion = cargar_relacion_cliente_categorias(RELACION_PATH)
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 # Limpiar espacios en los nombres de las columnas
 data.columns = data.columns.str.strip()
@@ -97,7 +83,6 @@ for columna in ["Category_id", "Client_id"]:
     data[columna] = (
         data[columna].astype("string").str.strip().str.upper()
     )
-<<<<<<< HEAD
 
 # Normalizar IDs del catálogo de categorías
 for columna in ["id", "padCategories_id"]:
@@ -116,24 +101,7 @@ print(f"    Categorías                 : {len(cats):,}")
 print(f"    Clientes                   : {len(clientes):,}")
 print(f"    Relación cliente-categoría : {len(relacion):,} filas "
       f"({relacion['cliente_id'].nunique():,} clientes)")
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
-# Normalizar IDs del catálogo de categorías
-for columna in ["id", "padCategories_id"]:
-    cats[columna] = (
-        cats[columna].astype("string").str.strip().str.upper()
-    )
-
-# Normalizar IDs del catálogo de clientes
-clientes["id"] = (
-    clientes["id"].astype("string").str.strip().str.upper()
-)
-
-print("\nArchivos cargados y IDs normalizados:")
-print(f"Tickets: {len(data):,}")
-print(f"Categorías: {len(cats):,}")
-print(f"Clientes: {len(clientes):,}")
 
 # =============================================================================
 # 2. SEPARAR PADRES E HIJOS + CONSTRUIR MAPAS BASE
@@ -300,41 +268,8 @@ antes_filtro = len(data)
 data_train = data[data["subcategoria_nombre"].isin(subs_entrenables)]
 print(f"\n    Tickets para entrenar: {len(data_train):,}  (apartados: {antes_filtro - len(data_train):,})")
 
-<<<<<<< HEAD
 X = data_train["texto"].values
 y = data_train["subcategoria_nombre"].values
-=======
-# Mapa
-# Clave compuesta para filtrar en inferencia con máxima precisión
-mapa_padre_subcategorias = (
-    data.groupby(["cliente_nombre", "cat_padre_nombre"])["subcategoria_nombre"]
-    .apply(lambda x: sorted(x.unique().tolist()))
-    .to_dict()
-)
-
-# También mapa plano: cat_padre → subcategorías
-mapa_solo_padre_subcats = (
-    data.groupby("cat_padre_nombre")["subcategoria_nombre"]
-    .apply(lambda x: sorted(x.unique().tolist()))
-    .to_dict()
-)
-
-print(f"    Combinaciones (cliente, padre) mapeadas: {len(mapa_padre_subcategorias)}")
-
-# Exportar mapa para revisión
-with open("../models/mapa_subcategorias.json", "w", encoding="utf-8") as f:
-    json.dump(
-        {
-            "por_cliente_y_padre": {str(k): v for k, v in mapa_padre_subcategorias.items()},
-            "por_padre"          : mapa_solo_padre_subcats
-        },
-        f, ensure_ascii=False, indent=2
-    )
-print(f"    Mapa exportado: models/mapa_subcategorias.json")
-
-X = data["texto"].values
-y = data["subcategoria_nombre"].values
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 le = LabelEncoder()
 y_encoded = le.fit_transform(y)
@@ -408,13 +343,8 @@ f1_por_clase = f1_score(
 )
 soporte_test = np.bincount(y_test, minlength=n_clases)
 
-<<<<<<< HEAD
 idx_confiables = np.where(f1_por_clase >= UMBRAL_F1_CONFIANZA)[0]
 idx_baja_conf  = np.where(f1_por_clase <  UMBRAL_F1_CONFIANZA)[0]
-=======
-# CalibratedClassifierCV para obtener probabilidades
-clf = CalibratedClassifierCV(svc, cv=3)
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 if len(idx_confiables) == 0:
     raise ValueError(

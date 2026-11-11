@@ -8,7 +8,7 @@ import pandas as pd
 
 
 def _leer_csv_auto(path):
-    """Detecta si el separador es ';' o ','"""
+    """Detecta si el separador es ';' o ',' a partir del encabezado."""
     with open(path, "r", encoding="utf-8-sig") as f:
         primera = f.readline()
     sep = ";" if primera.count(";") > primera.count(",") else ","

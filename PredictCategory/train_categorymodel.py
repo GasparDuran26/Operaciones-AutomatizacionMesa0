@@ -2,6 +2,14 @@
 Entrenamiento de modelo de categoría principal con contexto de cliente
 Arquitectura: sentence-transformers (embeddings) + LogisticRegression
 
+Cambios respecto a la versión anterior:
+  - El mapa cliente -> categorías ya NO depende de lo que el modelo aprendió: se arma con
+    la relación real cliente-categorías (CSV), el catálogo de categorías activas y, como
+    complemento, lo observado en tickets. Así la API puede listar TODAS las categorías.
+  - Las clases se descartan del ENTRENAMIENTO por confianza (F1 por clase en test), no por
+    cantidad de tickets. Solo queda un mínimo técnico (MIN_TICKETS_TECNICO) para que el
+    split estratificado funcione.
+  - El .pkl guarda qué categorías se ignoraron y por qué.
 """
 
 import json
@@ -26,19 +34,11 @@ from sklearn.metrics import (
 from text_preprocessing import limpiar_texto
 from relacion_clientes import cargar_relacion_cliente_categorias
 
-EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
-
-BATCH_SIZE   = 64    
-TEST_SIZE    = 0.2
-RANDOM_STATE = 42
-MIN_TICKETS  = 5
-
 
 # =============================================================================
 # CONFIGURACIÓN
 # =============================================================================
 
-<<<<<<< HEAD
 EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
 
 BATCH_SIZE   = 64
@@ -73,22 +73,11 @@ def crear_clasificador():
     )
 
 
-=======
-DATASET_PATH    = "../data/dataset-training-category.csv"
-CATEGORIAS_PATH = "../data/categorias-activas.csv"  
-CLIENTES_PATH   = "../data/clientes.csv"     
-MODEL_OUTPUT_DIR = "../models/"
-
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 # =============================================================================
 # 1. CARGAR DATOS Y NORMALIZAR IDENTIFICADORES
 # =============================================================================
 
-<<<<<<< HEAD
 print("\n[1/8] Cargando archivos...")
-=======
-print("\n[1/7] Cargando archivos...")
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 data = pd.read_csv(DATASET_PATH, sep=";")
 cats = pd.read_csv(CATEGORIAS_PATH, sep=";")
@@ -145,17 +134,11 @@ clientes["id"] = (
     .str.upper()
 )
 
-<<<<<<< HEAD
 print(f"    Tickets cargados            : {len(data):,}")
 print(f"    Categorías cargadas         : {len(cats):,}")
 print(f"    Clientes cargados           : {len(clientes):,}")
 print(f"    Relación cliente-categoría  : {len(relacion):,} filas "
       f"({relacion['cliente_id'].nunique():,} clientes)")
-=======
-print(f"    Tickets cargados    : {len(data):,}")
-print(f"    Categorías cargadas : {len(cats):,}")
-print(f"    Clientes cargados   : {len(clientes):,}")
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 print("    UUID normalizados a mayúsculas.")
 
 
@@ -214,10 +197,6 @@ print(f"    Pares (cliente, categoría padre) en la relación: {len(pares_relaci
 
 # Resolver categoría padre en cada ticket
 data["cat_padre_id"]   = data["Category_id"].apply(resolver_categoria_padre)
-<<<<<<< HEAD
-=======
-
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 data["cliente_nombre"] = data["Client_id"].astype(str).str.upper().map(mapa_clientes)
 
 # Merge con nombre de categoría
@@ -245,7 +224,6 @@ pares_tickets = set(zip(data["cliente_nombre"], data["category_name"]))
 fuera_de_relacion = pares_tickets - pares_relacion
 print(f"    Pares vistos en tickets pero ausentes en la relación: {len(fuera_de_relacion):,}")
 
-<<<<<<< HEAD
 # MAPA COMPLETO: relación real ∪ observado en tickets (NO depende de lo aprendido)
 _tmp = {}
 for cli, cat in pares_relacion | pares_tickets:
@@ -253,8 +231,6 @@ for cli, cat in pares_relacion | pares_tickets:
 mapa_cliente_categorias = {k: sorted(v) for k, v in sorted(_tmp.items())}
 print(f"    Clientes con categorías mapeadas: {len(mapa_cliente_categorias)}")
 
-=======
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
 
 # =============================================================================
 # 3. PREPROCESAMIENTO DE TEXTO
@@ -485,7 +461,6 @@ nombre_model = f"{MODEL_OUTPUT_DIR}modelo_categoria_{version}.pkl"
 
 joblib.dump(
     {
-<<<<<<< HEAD
         "embedding_model_name"       : EMBEDDING_MODEL,
         "classifier"                 : clf,
         "label_encoder"              : le_final,
@@ -497,14 +472,6 @@ joblib.dump(
         "clases_entrenadas"          : sorted(clases_entrenadas),
         "categorias_ignoradas"       : categorias_ignoradas,
         "version"                    : version,
-=======
-        "embedding_model_name"    : EMBEDDING_MODEL,
-        "classifier"              : clf,
-        "label_encoder"           : le,
-        "mapa_cliente_categorias" : mapa_cliente_categorias, 
-        "mapa_clientes"           : mapa_clientes,          
-        "version"                 : version,
->>>>>>> 0cd777d9e435266f99d7e0b5f43263882b102b18
         "metricas": {
             "accuracy"            : round(acc,  4),
             "f1_weighted"         : round(f1_w, 4),
