@@ -5,15 +5,16 @@ import { useAuth } from "../lib/auth";
 import { api, ApiError } from "../lib/api";
 import { Button } from "../components/ui/Button";
 
-// ---------- Tipos (espejo de lo que devuelve historial.py) ----------
+// ---------- Tipos ----------
 
-type Dimension = "tipo" | "categoria" | "subcategoria";
-const DIMENSIONES: Dimension[] = ["tipo", "categoria", "subcategoria"];
+type Dimension = "tipo" | "categoria" | "subcategoria" | "grupo";
+const DIMENSIONES: Dimension[] = ["tipo", "categoria", "subcategoria", "grupo"];
 
 const ETIQUETAS: Record<Dimension, string> = {
   tipo: "Tipo",
   categoria: "Categoría",
   subcategoria: "Subcategoría",
+  grupo: "Grupo",
 };
 
 interface Prediccion {
@@ -34,6 +35,10 @@ interface Prediccion {
   subcategoria_confianza: number | string | null;
   subcategoria_modelo_version: string | null;
   subcategoria_revision: string | null;
+  grupo_predicho: string | null;
+  grupo_confianza: number | string | null;
+  grupo_modelo_version: string | null;
+  grupo_revision: string | null;
   notificado: boolean | null;
   fecha_creacion: string;
   fecha_actualizacion: string | null;
@@ -87,6 +92,12 @@ const CAMPOS: Record<
     revision: "subcategoria_revision",
     modelo: "subcategoria_modelo_version",
   },
+  grupo: {
+    valor: "grupo_predicho",
+    confianza: "grupo_confianza",
+    revision: "grupo_revision",
+    modelo: "grupo_modelo_version",
+  }
 };
 
 function datosDimension(p: Prediccion, d: Dimension) {
@@ -441,7 +452,7 @@ export default function HistorialPantalla() {
   );
 }
 
-// ---------- Diálogo: resumen de la predicción ----------
+// ---------- Dialogo: resumen de la predicción ----------
 
 function DetalleDialog({
   p,
@@ -460,7 +471,6 @@ function DetalleDialog({
   onMarcar: (dimensiones: Dimension[]) => void;
   onEliminar: () => void;
 }) {
-  // Por defecto se preseleccionan las dimensiones que aún no están pendientes
   const [seleccion, setSeleccion] = useState<Dimension[]>(() =>
     DIMENSIONES.filter((d) => datosDimension(p, d).revision !== "pendiente")
   );
@@ -548,7 +558,7 @@ function DetalleDialog({
             ? `Tiene ${p.n_correcciones} corrección(es) registradas. `
             : ""}
           Marcar como pendiente la devuelve a la cola de revisión; no modifica el ticket en
-          Proactivanet hasta que se vuelva a confirmar o corregir.
+          Proactivanet hasta que se vuelva a confirmar o corregir
         </p>
 
         <div className="mt-5 flex flex-wrap justify-between gap-2">

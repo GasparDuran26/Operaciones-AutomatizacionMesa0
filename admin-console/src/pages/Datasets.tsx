@@ -27,6 +27,10 @@ const NOMBRES: Record<string, { titulo: string; detalle: string }> = {
     titulo: "Clientes y categorías",
     detalle: "Categorías disponibles para cada cliente, en formato ancho (una columna por categoría).",
   },
+  "grupos-activos": {
+    titulo: "Grupos activos",
+    detalle: "Relaciona el nombre de cada grupo con su ID en Proactivanet.",
+  }
 };
 
 const APLICACION = {

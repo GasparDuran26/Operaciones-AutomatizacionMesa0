@@ -34,7 +34,7 @@ def _ejecutar(page, context, r: Resultado) -> None:
     t = r.ticket
     r.intentos += 1
     try:
-        search_and_open_ticket(page, context, t.code, t.tipo, t.categoria, t.subcategoria)
+        search_and_open_ticket(page, context, t.code, t.tipo, t.categoria, t.subcategoria, t.grupo)
         r.ok, r.paso, r.error = True, None, None
     except AutomationError as e:
         r.ok, r.paso, r.error, r.reintentable = False, e.paso, e.mensaje, e.reintentable
@@ -53,7 +53,7 @@ def _notificar_fallos_definitivos(resultados: list[Resultado]):
     for r in resultados:
         if not r.ok:
             t = r.ticket
-            registrar_fallo(t.code, t.tipo, t.categoria, t.subcategoria, r.paso, r.error)
+            registrar_fallo(t.code, t.tipo, t.categoria, t.subcategoria, t.grupo, r.paso, r.error)
 
 
 def process_tickets_batch(tickets) -> list[dict]:

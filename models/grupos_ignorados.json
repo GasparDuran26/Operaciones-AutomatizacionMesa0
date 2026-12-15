@@ -1,0 +1,20 @@
+{
+  "GCTI - Desarrollo": {
+    "tickets": 65,
+    "motivo": "baja_confianza",
+    "f1": 0.2353,
+    "soporte_test": 13
+  },
+  "GCTI - Externos": {
+    "tickets": 41,
+    "motivo": "baja_confianza",
+    "f1": 0.0,
+    "soporte_test": 8
+  },
+  "VENTAS GC": {
+    "tickets": 27,
+    "motivo": "baja_confianza",
+    "f1": 0.0,
+    "soporte_test": 5
+  }
+}

@@ -4,15 +4,16 @@ import { useState } from "react";
 import { useAuth } from "../lib/auth";
 import { api } from "../lib/api";
 
-// ---------- Tipos (espejo de lo que devuelve metricas.py) ----------
+// ---------- Tipos ----------
 
-const CAMPOS = ["tipo", "categoria", "subcategoria"] as const;
+const CAMPOS = ["tipo", "categoria", "subcategoria", "grupo"] as const;
 type Campo = (typeof CAMPOS)[number];
 
 const ETIQUETA: Record<Campo, string> = {
   tipo: "Tipo",
   categoria: "Categoría",
   subcategoria: "Subcategoría",
+  grupo: "Grupo",
 };
 
 interface ResumenDim {
@@ -59,7 +60,7 @@ const num = (n: number | null | undefined) => (n ?? 0).toLocaleString("es-MX");
 const pct = (parte: number | null | undefined, todo: number | null | undefined) =>
   todo ? `${Math.round(((parte ?? 0) / todo) * 100)}%` : "—";
 
-// Acepta tanto 0–1 como 0–100, por si models.accuracy se guardó de cualquiera de las dos formas.
+// Acepta tanto 0–1 como 0–100
 const metrica = (v: number | null | undefined) => {
   if (v == null) return "—";
   const p = v <= 1 ? v * 100 : v;
@@ -79,7 +80,7 @@ export default function ResumenPantalla() {
     queryFn: () => api.get<Resumen>("/metricas/resumen", token),
   });
 
-  // Un ticket pendiente lo es en las tres dimensiones pero se debe saber en cuales de ellas es pendiente
+  // Un ticket pendiente lo es en las cuatro dimensiones pero se debe saber en cuales de ellas es pendiente
   const pendientes = data?.tickets.pendientes ?? 0;
 
   return (
@@ -94,7 +95,7 @@ export default function ResumenPantalla() {
 
       {data && (
         <>
-          {/* Lo más accionable va primero: lo que espera una decisión humana */}
+          {/* Lo más accionable va primero: lo que espera decisión humana */}
           <section className="flex flex-wrap items-end justify-between gap-4 border border-line bg-panel px-5 py-5">
             <div>
               <p className="font-mono text-4xl text-paper">{num(pendientes)}</p>
@@ -154,7 +155,7 @@ export default function ResumenPantalla() {
   );
 }
 
-// ---------- Fila de la tabla (cada una pide su confianza y su acierto) ----------
+// ---------- Fila de la tabla ----------
 
 function FilaDimension({ campo, resumen }: { campo: Campo; resumen: ResumenDim }) {
   const { token } = useAuth();
@@ -328,11 +329,11 @@ function Distribucion() {
 
 // ---------- Modelo activo por dimensión ----------
 
-// Ajusta esta lista a los valores reales de TipoModelo en api-admin.
 const MODELOS = [
   { id: "padtypes", etiqueta: "Tipo" },
   { id: "categoria", etiqueta: "Categoría" },
   { id: "subcategoria", etiqueta: "Subcategoría" },
+  { id: "grupo", etiqueta: "Grupo" }
 ] as const;
 
 function ModelosActivos() {
@@ -370,7 +371,7 @@ function FilaModelo({ id, etiqueta }: { id: string; etiqueta: string }) {
     retry: false,
   });
 
-  // El endpoint devuelve el historial ordenado por fecha: tomamos el activo,
+  // El endpoint devuelve el historial ordenado por fecha: se toma el activo,
   // o la versión más reciente si ninguno está marcado.
   const versiones = data ?? [];
   const actual = versiones.find((v) => v.activo) ?? versiones[versiones.length - 1];

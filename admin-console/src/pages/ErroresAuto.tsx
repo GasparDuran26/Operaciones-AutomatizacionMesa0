@@ -53,7 +53,7 @@ const ESTADOS: { id: Estado; etiqueta: string }[] = [
   { id: "todos", etiqueta: "Todos" },
 ];
 
-// Pasos que registra la automatización. Si aparece uno nuevo se muestra tal cual viene.
+// Pasos que registra la automatización. Si aparece uno nuevo se muestra tal cual viene
 const PASOS: Record<string, string> = {
   sesion: "Inicio de sesión",
   busqueda: "Búsqueda",
@@ -96,7 +96,7 @@ export default function ErroresAuto() {
   const [abierto, setAbierto] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // La búsqueda espera un momento después de dejar de escribir antes de consultar.
+  // La búsqueda espera un momento después de dejar de escribir antes de consultar
   useEffect(() => {
     const t = setTimeout(() => {
       setBusqueda(busquedaInput.trim());
@@ -138,7 +138,7 @@ export default function ErroresAuto() {
     onSuccess: () => {
       setError(null);
       setSeleccion(new Set());
-      // Invalida lista y resumen a la vez (ambos cuelgan de "errores-auto").
+      // Invalida lista y resumen a la vez
       queryClient.invalidateQueries({ queryKey: ["errores-auto"] });
     },
     onError: (err) =>

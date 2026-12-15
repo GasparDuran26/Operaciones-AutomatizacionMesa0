@@ -17,8 +17,6 @@ def _forward_auth_header(request: Request) -> dict:
 
 
 def _json_o_error(resp):
-    """Devuelve el JSON de api-ml o relanza su error conservando status y detail
-    (el detail puede ser un dict, p. ej. en errores de estructura del CSV)."""
     if resp.status_code >= 400:
         try:
             detail = resp.json().get("detail", resp.text)

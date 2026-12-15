@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/predicciones", tags=["predicciones"])
 
-ML_API_URL = os.getenv("ML_API_URL", "http://api:8000")
-PROACTIVANET_API_URL = os.getenv("PROACTIVANET_API_URL", "http://api-proactivanet:8001")
+ML_API_URL = os.getenv("API_ML_BASE_URL").rstrip("/")
+PROACTIVANET_API_URL = os.getenv("PROACTIVANET_API_URL").rstrip("/")
 
 def _forward_auth_header(request: Request) -> dict:
     auth = request.headers.get("authorization")
@@ -33,6 +33,8 @@ class CorreccionRequest(BaseModel):
     categoria_id: Optional[str] = None
     subcategoria_nombre: Optional[str] = None
     subcategoria_id: Optional[str] = None
+    grupo_nombre: Optional[str] = None
+    grupo_id: Optional[str] = None
 
 def _obtener_prediccion(prediccion_id: str):
     with engine.connect() as conn:
@@ -84,9 +86,11 @@ def _guardar_correccion(
         {"accion": accion, "id": prediccion_id}
     )
 
-
-async def _aplicar_en_proactivanet(headers: dict, code: str, tipo: str, categoria: str, subcategoria: str) -> dict:
-    payload = {"tickets": [{"code": code, "tipo": tipo, "categoria": categoria, "subcategoria": subcategoria}]}
+# ------------------------------------------------------------
+# -------------CAMBIO PENDIENTE EN API PROACTIVA--------------
+# ------------------------------------------------------------
+async def _aplicar_en_proactivanet(headers: dict, code: str, tipo: str, categoria: str, subcategoria: str, grupo_nombre: str) -> dict:
+    payload = {"tickets": [{"code": code, "tipo": tipo, "categoria": categoria, "subcategoria": subcategoria, "grupo": grupo_nombre}]}
     async with httpx.AsyncClient(timeout=60.0) as client:
         try:
             resp = await client.post(f"{PROACTIVANET_API_URL}/api/v1/tickets/batch", json=payload, headers=headers)
@@ -101,8 +105,12 @@ async def _aplicar_en_proactivanet(headers: dict, code: str, tipo: str, categori
         except httpx.HTTPError as e:
             return {"status": "error", "message": f"No se pudo contactar a api-proactivanet: {e}"}
 
-async def _aplicar_en_proactivanet_bg(headers: dict, code: str, tipo: str, categoria: str, subcategoria: str):
-    resultado = await _aplicar_en_proactivanet(headers, code, tipo, categoria, subcategoria)
+# ------------------------------------------------------------
+# ------------CAMBIO PENDIENTE EN API PROACTIVA--------------
+# ------------------------------------------------------------
+
+async def _aplicar_en_proactivanet_bg(headers: dict, code: str, tipo: str, categoria: str, subcategoria: str, grupo_nombre: str):
+    resultado = await _aplicar_en_proactivanet(headers, code, tipo, categoria, subcategoria, grupo_nombre)
     if resultado.get("status") == "error":
         logger.error(f"[confirmar] RPA falló para {code}: {resultado.get('message')}")
     else:
@@ -163,6 +171,26 @@ async def opciones_subcategoria(
 
     return resp.json()
 
+@router.get("/{prediccion_id}/opciones-grupo")
+async def opciones_grupo(
+    prediccion_id: str, request: Request, usuario: dict = Depends(obtener_usuario_actual)
+):
+    client_id = _obtener_client_id(prediccion_id)
+    headers = _forward_auth_header(request)
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            resp = await client.get(
+                f"{ML_API_URL}/grupo/opciones", params={"client_id": client_id}, headers=headers,
+            )
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+        except httpx.HTTPError as e:
+            raise HTTPException(status_code=502, detail=f"Error consultando api-ml: {e}")
+
+    return resp.json()
+
 # ============================================================
 # Lectura
 # ============================================================
@@ -175,11 +203,13 @@ def obtener_pendientes(limit: int = 20, usuario: dict = Depends(obtener_usuario_
             tipo_predicho, tipo_id_predicho, tipo_confianza, tipo_revision,
             categoria_predicha, categoria_id_predicha, categoria_confianza, categoria_revision,
             subcategoria_predicha, subcategoria_id_predicha, subcategoria_confianza, subcategoria_revision,
+            grupo_predicho, grupo_id_predicho, grupo_confianza, grupo_revision,
             fecha_creacion
         FROM predicciones
         WHERE tipo_revision = 'pendiente'
            OR categoria_revision = 'pendiente'
            OR subcategoria_revision = 'pendiente'
+           OR grupo_revision = 'pendiente'
         ORDER BY fecha_creacion ASC
         LIMIT :limit
     """)
@@ -215,7 +245,7 @@ def obtener_detalle(prediccion_id: str, usuario: dict = Depends(obtener_usuario_
 
 
 # ============================================================
-# Escritura — admin y revisor
+# Escritura — admin y revisor PENDIENTE DE CAMBIO EN API PROACTIVA
 # ============================================================
 
 @router.post("/{prediccion_id}/confirmar")
@@ -237,12 +267,14 @@ def confirmar(
             raise HTTPException(status_code=400, detail="La predicción no tiene 'code' de Proactivanet asociado")
         if not pred["tipo_predicho"] or not pred["categoria_predicha"]:
             raise HTTPException(status_code=400, detail="La predicción no tiene tipo/categoría para aplicar")
+        
 
         campos_actualizados = []
         dimensiones = [
             ("tipo", "tipo_predicho", "tipo_id_predicho"),
             ("categoria", "categoria_predicha", "categoria_id_predicha"),
             ("subcategoria", "subcategoria_predicha", "subcategoria_id_predicha"),
+            ("grupo", "grupo_predicho", "grupo_id_predicho"),
         ]
         for campo, valor_col, valor_id_col in dimensiones:
             if pred[f"{campo}_revision"] == "pendiente":
@@ -262,6 +294,7 @@ def confirmar(
         headers, pred["code"],
         pred["tipo_predicho"], pred["categoria_predicha"],
         _normalizar_subcategoria(pred["subcategoria_predicha"]),
+        pred["grupo_predicho"]
     )
 
     return {
@@ -313,6 +346,15 @@ async def corregir(
                 "corregido", usuario["username"]
             )
             campos_actualizados.append("subcategoria")
+        
+        if payload.grupo_nombre is not None:
+            _guardar_correccion(
+                conn, prediccion_id, "grupo",
+                pred["grupo_predicho"], pred["grupo_id_predicho"],
+                payload.grupo_nombre, payload.grupo_id,
+                "corregido", usuario["username"]
+            )
+            campos_actualizados.append("grupo")
 
         if not campos_actualizados:
             raise HTTPException(status_code=400, detail="No se envió ningún campo para corregir")
@@ -325,8 +367,13 @@ async def corregir(
         if payload.subcategoria_nombre is not None
         else pred["subcategoria_predicha"]
     )
+    grupo_final = (
+        payload.grupo_nombre
+        if payload.grupo_nombre is not None
+        else pred["grupo_predicho"]
+    )
 
-    resultado_rpa = await _aplicar_en_proactivanet(headers, pred["code"], tipo_final, categoria_final, subcategoria_final)
+    resultado_rpa = await _aplicar_en_proactivanet(headers, pred["code"], tipo_final, categoria_final, subcategoria_final, grupo_final)
 
     return {
         "status": "corregido",

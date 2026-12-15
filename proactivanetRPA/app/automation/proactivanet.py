@@ -93,7 +93,7 @@ def ensure_session(context, page, username, password):
     except Exception as e:
         log("warning", "No se pudo guardar el estado de sesión", error=str(e))
 
-def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcategoria):
+def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcategoria, grupo=None):
     with paso(page, "sesion"):
         ensure_session(context, page, USER, PASS)
 
@@ -126,21 +126,34 @@ def search_and_open_ticket(page, context, incident_code, tipo, categoria, subcat
         page.wait_for_timeout(6000)
 
 
-    # Click en pestaña GENERAL y botón editar
-    with paso(page, "modo_edicion"):
-        activar_modo_edicion(page, right_frame)
+    try:
+        with paso(page, "modo_edicion"):
+            activar_modo_edicion(page, right_frame)
 
-    # Ejecutar pasos de edición
-    with paso(page, "tipo"):
-        select_ticket_type(page, tipo)
+        with paso(page, "tipo"):
+            select_ticket_type(page, tipo)
 
-    with paso(page, "categoria"):
-        select_category_and_subcategory(page, categoria, subcategoria)
+        with paso(page, "categoria"):
+            select_category_and_subcategory(page, categoria, subcategoria)
 
-    with paso(page, "informacion_adicional"):
-        fill_additional_info(page, _obtener_info_adicional())
+        if grupo:
+            with paso(page, "grupo"):
+                select_group(page, grupo)
+        else:
+            log("info", "No se especificó grupo, se omite paso de selección de grupo",
+                incident_code=incident_code)
 
-    save_ticket(page, incident_code)
+        with paso(page, "informacion_adicional"):
+            fill_additional_info(page, _obtener_info_adicional())
+
+        sign_ticket(page, incident_code)
+
+    except Exception:
+        # Falló algo con el ticket en edición: revertir y liberar antes de re-lanzar
+        cancelar_edicion(page, incident_code)
+        raise
+
+    # save_ticket(page, incident_code)
 
 def activar_modo_edicion(page, right_frame, intentos=3):
     real_frame = lambda: next((f for f in page.frames if f.name == "rightFrame"), None)
@@ -362,6 +375,29 @@ def select_category_and_subcategory(page, categoria_principal: str, subcategoria
 
     log("info", f"Categoría/subcategoría seleccionada (respaldo JS): {clicked}")
 
+def select_group(page, grupo_nombre: str):
+    right_frame_content = (
+        page.locator("iframe[name='pawContentFrame']").content_frame
+        .locator("iframe[name='rightFrame']").content_frame
+    )
+
+    # 1) Link "Escalar a 2ª línea" (habilita la sección de grupos)
+    escalar_link = right_frame_content.get_by_role(
+        "row", name="Escalar a 2ª línea", exact=True
+    ).get_by_role("link")
+    escalar_link.wait_for(state="visible", timeout=10000)
+    escalar_link.click()
+    log("info", "Escalado a 2ª línea activado")
+
+    # 2) Celda del selector de grupos + 3) opción del grupo
+    group_cell = right_frame_content.locator(
+        "#pawSvcAuthGroups_id > tbody > .pawDFMultiFunReqTr > td:nth-child(3)"
+    )
+    option = right_frame_content.get_by_text(grupo_nombre, exact=True)
+
+    select_option(page, group_cell, option)
+    log("info", f"Grupo '{grupo_nombre}' seleccionado")
+
 def _obtener_info_adicional(nombre="default"):
     query = text("""
         SELECT empresa, forma_servicio, medio, cis, subtipo
@@ -474,6 +510,64 @@ def fill_additional_info(page, info_adicional: dict):
     except Exception as e:
         take_screenshot(page, "campo_subtipo_error")
         raise Exception(f"Error al seleccionar 'Subtipo': {e}")
+
+def sign_ticket(page, incident_code=None):
+    right_frame_content = (
+        page.locator("iframe[name='pawContentFrame']").content_frame
+        .locator("iframe[name='rightFrame']").content_frame
+    )
+
+    # Proactivanet reporta errores de validación mediante un window alert
+    dialog_info = {"appeared": False, "message": None}
+
+    def handle_dialog(dialog):
+        dialog_info["appeared"] = True
+        dialog_info["message"] = dialog.message
+        log("warning", "Diálogo detectado al firmar ticket", mensaje=dialog.message)
+        dialog.accept()
+
+    page.on("dialog", handle_dialog)
+
+    try:
+        # Volver a la pestaña GENERAL (mismo selector que en activar_modo_edicion)
+        right_frame_content.locator("span").filter(has_text="GENERAL").nth(1).click()
+        log("info", "Pestaña GENERAL abierta para firmar", incident_code=incident_code)
+
+        # Botón de firmar (al firmar se guarda el ticket y sale del modo edición)
+        sign_btn = right_frame_content.get_by_role("button", name="Sin firmar")
+        sign_btn.wait_for(state="visible", timeout=10000)
+        sign_btn.click()
+
+        # Margen para que, de aparecer, el diálogo dispare el evento
+        page.wait_for_timeout(2000)
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(3000)
+    except PlaywrightTimeoutError as e:
+        take_screenshot(page, "firma_timeout")
+        raise AutomationError("firma", f"Timeout al intentar firmar: {e}") from e
+    except Exception as e:
+        take_screenshot(page, "firma_error")
+        raise AutomationError("firma", f"Error inesperado al firmar: {e}") from e
+    finally:
+        page.remove_listener("dialog", handle_dialog)
+
+    # Caso 1: alert de validación (campos vacíos, etc.)
+    if dialog_info["appeared"]:
+        take_screenshot(page, "firma_validation_error")
+        raise AutomationError("firma", dialog_info["message"], reintentable=False)
+
+    # Caso 2: sin alert, pero no regresó a modo lectura.
+    # Se vuelve a buscar el frame porque se recarga después de guardar.
+    right_frame_real = next((f for f in page.frames if f.name == "rightFrame"), None)
+    if not right_frame_real or not _verificar_modo_lectura(right_frame_real):
+        take_screenshot(page, "firma_no_confirmada")
+        raise AutomationError(
+            "firma",
+            "No se pudo confirmar la firma (no reapareció #pageEditBtn, el ticket sigue en edición)",
+        )
+
+    # Caso 3: firmado, guardado y fuera de modo edición
+    log("info", "Ticket firmado y guardado correctamente", incident_code=incident_code)
 
 def select_option(page, span, option):
     try:
@@ -603,3 +697,52 @@ def save_ticket(page, incident_code=None):
 
     # Caso 3: guardado confirmado
     log("info", "Ticket guardado y verificado correctamente", incident_code=incident_code)
+
+def cancelar_edicion(page, incident_code=None):
+    """
+    Revierte los cambios sin guardar y libera el ticket en Proactivanet.
+    Es 'best effort': nunca lanza excepción, para no tapar el error original.
+    """
+    def handle_dialog(dialog):
+        log("info", "Confirmando cancelación de cambios", mensaje=dialog.message,
+            incident_code=incident_code)
+        dialog.accept()
+
+    page.on("dialog", handle_dialog)
+    try:
+        # Si quedó abierto el popup de búsqueda/selección, ciérralo primero
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+
+        cancel_btn = (
+            page.locator("iframe[name='pawContentFrame']").content_frame
+            .locator("iframe[name='rightFrame']").content_frame
+            .get_by_role("button", name="Cancelar cambios")
+        )
+        cancel_btn.wait_for(state="visible", timeout=5000)
+        cancel_btn.click()
+
+        # Margen para que dispare el diálogo y se recargue el frame
+        page.wait_for_timeout(2000)
+        page.wait_for_load_state("networkidle")
+
+        # Confirmar que volvió a modo lectura (reaparece #pageEditBtn)
+        right_frame_real = next((f for f in page.frames if f.name == "rightFrame"), None)
+        if right_frame_real and _verificar_modo_lectura(right_frame_real):
+            log("info", "Cambios revertidos y ticket liberado", incident_code=incident_code)
+            return True
+
+        take_screenshot(page, "cancelar_edicion_no_confirmada")
+        log("warning", "Se canceló la edición pero no se confirmó el modo lectura",
+            incident_code=incident_code)
+        return False
+    except Exception as e:
+        log("error", "No se pudo cancelar la edición; el ticket podría seguir bloqueado",
+            incident_code=incident_code, error=str(e))
+        try:
+            take_screenshot(page, "cancelar_edicion_error")
+        except Exception:
+            pass
+        return False
+    finally:
+        page.remove_listener("dialog", handle_dialog)

@@ -56,7 +56,17 @@ class TicketSubcategoria(BaseModel):
     titulo:          str | None = ""
     descripcion:     str | None = ""
     client_id:       str
-    categoria_padre: str          
+    categoria_padre: str 
+
+class TicketGrupo(BaseModel):
+    code:         str
+    id:           str
+    titulo:       str | None = ""
+    descripcion:  str | None = ""
+    client_id:    str
+    tipo:         str
+    categoria:    str
+    subcategoria: str | None = ""         
 
 class FeedbackCorreccionCategoria(BaseModel):
     id:                  str
@@ -77,6 +87,8 @@ class CorreccionTicketCompleto(BaseModel):
     categoria_id:        str
     subcategoria_nombre: Optional[str] = None
     subcategoria_id:     Optional[str] = None
+    grupo_nombre:        Optional[str] = None
+    grupo_id:            Optional[str] = None
 
 # autentificacion imports
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -118,6 +130,7 @@ MODELS_DIR = "models"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CATEGORY_SCRIPTS_DIR = os.path.join(BASE_DIR, "PredictCategory")
+GROUP_SCRIPTS_DIR = os.path.join(BASE_DIR, "PredictGroup")
 
 modelo = None
 mapa_ids = None
@@ -130,6 +143,10 @@ embedder_categoria  = None
 modelo_subcategoria   = None
 version_subcategoria  = None
 embedder_subcategoria = None
+
+modelo_grupo   = None
+version_grupo  = None
+embedder_grupo = None
 
 oauth2_scheme_admin = OAuth2PasswordBearer(tokenUrl="/no-aplica", auto_error=False)
 
@@ -343,6 +360,41 @@ def cargar_modelo_subcategoria():
 
     logger.info(f"Modelo subcategoría cargado: {ruta} — v{version_subcategoria}")
 
+def cargar_modelo_grupo():
+
+    global modelo_grupo, version_grupo, embedder_grupo
+
+    query = text("""
+        SELECT archivo FROM models
+        WHERE activo = true AND tipo = 'grupo'
+        ORDER BY fecha_entrenamiento DESC
+        LIMIT 1
+    """)
+
+    try:
+        with engine.connect() as conn:
+            activo = conn.execute(query).mappings().first()
+    except Exception as e:
+        logger.error(f"Error consultando modelo grupo: {e}")
+        raise Exception("Error al cargar modelo de grupo")
+
+    if not activo:
+        raise Exception("No hay modelo de grupo activo en la base de datos")
+
+    ruta = os.path.join(MODELS_DIR, activo["archivo"])
+
+    if not os.path.exists(ruta):
+        raise Exception(f"Modelo de grupo no encontrado: {ruta}")
+
+    datos            = joblib.load(ruta)
+    device           = "cuda" if torch.cuda.is_available() else "cpu"
+    embedder_grupo   = SentenceTransformer(datos["embedding_model_name"]).to(device)
+    datos["_device"] = device
+    modelo_grupo     = datos
+    version_grupo    = datos["version"]
+
+    logger.info(f"Modelo grupo cargado: {ruta} — v{version_grupo}")
+
 def cargar_threshold_desde_db():
     global THRESHOLD
     query = text("SELECT valor FROM ml_config WHERE clave = 'confidence_threshold'")
@@ -358,7 +410,11 @@ def cargar_threshold_desde_db():
 # Cargar al arranque
 cargar_modelo_categoria()
 cargar_modelo_subcategoria()
-cargar_modelo_tipo() 
+cargar_modelo_tipo()
+try:
+    cargar_modelo_grupo()
+except Exception as e:
+    logger.warning(f"Modelo de grupo no cargado (la API sigue sin predicción de grupo): {e}")
 cargar_threshold_desde_db()
 
 # mapa de categorias
@@ -379,6 +435,22 @@ def cargar_mapa_categorias():
     MAPA_NOMBRE_A_ID.update(dict(zip(df["name"], df["id"])))
 
 cargar_mapa_categorias()
+
+MAPA_GRUPO_NOMBRE_A_ID: dict = {}
+
+def cargar_mapa_grupos():
+    ruta = os.path.join(DATA_DIR, "grupos-activos.csv")
+    MAPA_GRUPO_NOMBRE_A_ID.clear()
+    if not os.path.exists(ruta):
+        logger.warning("grupos-activos.csv no existe; MAPA_GRUPO_NOMBRE_A_ID vacío")
+        return
+    df = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str)
+    df.columns = df.columns.str.strip()
+    MAPA_GRUPO_NOMBRE_A_ID.update(
+        dict(zip(df["Group_name"].str.strip(), df["Group_id"].str.strip()))
+    )
+
+cargar_mapa_grupos()
 
 # ============================================================
 # Administración de datasets CSV (carpeta data/)
@@ -414,6 +486,15 @@ DATASETS = {
         "unicas": ["customerId"],
         "aplicacion": "reentrenamiento",
     },
+    "grupos-activos": {
+        "archivo": "grupos-activos.csv",
+        "sep": ";",
+        "estructura": "exacta",
+        "columnas": ["Group_id", "Group_name"],  # fallback si el archivo no existe
+        "requeridas": ["Group_id", "Group_name"],
+        "unicas": ["Group_id", "Group_name"],
+        "aplicacion": "inmediata",
+    }
 }
 
 
@@ -639,6 +720,7 @@ def registrar_prediccion(
     tipo: dict | None = None,          # {"valor","id","confianza","modelo_version"}
     categoria: dict | None = None,
     subcategoria: dict | None = None,
+    grupo: dict | None = None,
 ):
     """
     Upsert de la fila de predicciones para un ticket. Solo se
@@ -668,6 +750,12 @@ def registrar_prediccion(
         "subcategoria_confianza": subcategoria["confianza"] if subcategoria else None,
         "subcategoria_modelo_version": subcategoria["modelo_version"] if subcategoria else None,
         "subcategoria_revision": _revision_inicial(subcategoria["confianza"]) if subcategoria else None,
+
+        "grupo_valor": grupo["valor"] if grupo else None,
+        "grupo_id": grupo["id"] if grupo else None,
+        "grupo_confianza": grupo["confianza"] if grupo else None,
+        "grupo_modelo_version": grupo["modelo_version"] if grupo else None,
+        "grupo_revision": _revision_inicial(grupo["confianza"]) if grupo else None,
     }
 
     query = text("""
@@ -676,6 +764,7 @@ def registrar_prediccion(
             tipo_predicho, tipo_id_predicho, tipo_confianza, tipo_modelo_version, tipo_revision,
             categoria_predicha, categoria_id_predicha, categoria_confianza, categoria_modelo_version, categoria_revision,
             subcategoria_predicha, subcategoria_id_predicha, subcategoria_confianza, subcategoria_modelo_version, subcategoria_revision,
+            grupo_predicho, grupo_id_predicho, grupo_confianza, grupo_modelo_version, grupo_revision,
             fecha_creacion, fecha_actualizacion
         )
         VALUES (
@@ -683,6 +772,7 @@ def registrar_prediccion(
             :tipo_valor, :tipo_id, :tipo_confianza, :tipo_modelo_version, :tipo_revision,
             :categoria_valor, :categoria_id, :categoria_confianza, :categoria_modelo_version, :categoria_revision,
             :subcategoria_valor, :subcategoria_id, :subcategoria_confianza, :subcategoria_modelo_version, :subcategoria_revision,
+            :grupo_valor, :grupo_id, :grupo_confianza, :grupo_modelo_version, :grupo_revision,
             NOW(), NOW()
         )
         ON CONFLICT (id) DO UPDATE SET
@@ -709,6 +799,12 @@ def registrar_prediccion(
             subcategoria_confianza       = COALESCE(EXCLUDED.subcategoria_confianza, predicciones.subcategoria_confianza),
             subcategoria_modelo_version  = COALESCE(EXCLUDED.subcategoria_modelo_version, predicciones.subcategoria_modelo_version),
             subcategoria_revision        = COALESCE(EXCLUDED.subcategoria_revision, predicciones.subcategoria_revision),
+
+            grupo_predicho        = COALESCE(EXCLUDED.grupo_predicho, predicciones.grupo_predicho),
+            grupo_id_predicho     = COALESCE(EXCLUDED.grupo_id_predicho, predicciones.grupo_id_predicho),
+            grupo_confianza       = COALESCE(EXCLUDED.grupo_confianza, predicciones.grupo_confianza),
+            grupo_modelo_version  = COALESCE(EXCLUDED.grupo_modelo_version, predicciones.grupo_modelo_version),
+            grupo_revision        = COALESCE(EXCLUDED.grupo_revision, predicciones.grupo_revision),
 
             fecha_actualizacion = NOW()
     """)
@@ -771,7 +867,7 @@ def _guardar_correccion(
         {"accion": accion, "id": prediccion_id}
     )
 
-def _ejecutar_entrenamiento_background(job_id: str, script: str):
+def _ejecutar_entrenamiento_background(job_id: str, script: str, cwd: str | None = None):
     """
     Corre el script de entrenamiento en background y actualiza
     training_jobs cuando termina (exito o error).
@@ -779,7 +875,7 @@ def _ejecutar_entrenamiento_background(job_id: str, script: str):
 
     proceso = subprocess.run(
         ["python", script],
-        cwd=CATEGORY_SCRIPTS_DIR,
+        cwd=cwd or CATEGORY_SCRIPTS_DIR,
         capture_output=True,
         text=True
     )
@@ -810,7 +906,7 @@ def _ejecutar_entrenamiento_background(job_id: str, script: str):
         logger.error(f"No se pudo actualizar training_jobs para {job_id}: {e}")
 
 
-def _iniciar_entrenamiento(tipo: str, script: str, background_tasks: BackgroundTasks):
+def _iniciar_entrenamiento(tipo: str, script: str, background_tasks: BackgroundTasks, cwd: str | None = None):
 
     job_id = str(uuid.uuid4())
 
@@ -827,7 +923,7 @@ def _iniciar_entrenamiento(tipo: str, script: str, background_tasks: BackgroundT
             "inicio": datetime.now()
         })
 
-    background_tasks.add_task(_ejecutar_entrenamiento_background, job_id, script)
+    background_tasks.add_task(_ejecutar_entrenamiento_background, job_id, script, cwd)
 
     return job_id
 
@@ -863,6 +959,51 @@ def _predecir_con_filtro(
         {"nombre": cat, "probabilidad": round(float(proba_filtrada[i]), 4)}
         for cat, i in zip(categorias, top_indices)
     ]
+
+def _grupo_id(nombre: str) -> str:
+    """UUID del grupo: primero el mapa del .pkl, luego el CSV, y '/' si no se encuentra."""
+    if modelo_grupo is not None:
+        gid = modelo_grupo.get("mapa_grupo_nombre_id", {}).get(nombre)
+        if gid:
+            return gid
+    return MAPA_GRUPO_NOMBRE_A_ID.get(nombre, "/")
+
+
+def predecir_grupo(cliente_nombre: str, tipo_nombre: str, categoria_nombre: str,
+                   subcat_nombre: str, titulo: str | None) -> dict:
+
+    vacio = {"valor": "/", "id": "/", "confianza": 0.0, "top": []}
+
+    if modelo_grupo is None or cliente_nombre == "/" or categoria_nombre == "/":
+        return vacio
+
+    subcat = subcat_nombre if subcat_nombre and subcat_nombre != "/" else "SIN_SUBCATEGORIA"
+    prefijo = f"[{cliente_nombre}][{tipo_nombre}][{categoria_nombre}][{subcat}]"
+
+    if modelo_grupo.get("usar_titulo", True):
+        texto = f"{prefijo} {limpiar_texto(titulo or '')}"
+    else:
+        texto = prefijo
+    texto = texto.strip()[:1200]
+
+    le = modelo_grupo["label_encoder"]
+
+    permitidos = set(modelo_grupo["mapa_cliente_grupos"].get(cliente_nombre, {}).keys())
+    if not permitidos:
+        permitidos = set(modelo_grupo["mapa_padre_grupos"].get(categoria_nombre, {}).keys())
+
+    indices_validos = [i for i, cls in enumerate(le.classes_) if cls in permitidos]
+    if not indices_validos:                      # sin historial: sin filtro
+        indices_validos = list(range(len(le.classes_)))
+
+    top = _predecir_con_filtro(embedder_grupo, modelo_grupo, texto, indices_validos)
+
+    return {
+        "valor":     top[0]["nombre"],
+        "id":        _grupo_id(top[0]["nombre"]),
+        "confianza": top[0]["probabilidad"],
+        # "top":       top,
+    }
 
 def registrar_baja_confianza_categoria(
     ticket_id, titulo, descripcion,
@@ -918,9 +1059,11 @@ def health_check():
         "model_padtypes":       modelo is not None,
         "model_categoria":      modelo_categoria is not None,
         "model_subcategoria":   modelo_subcategoria is not None,
+        "model_grupo":          modelo_grupo is not None,
         "version_padtypes":     version_modelo,
         "version_categoria":    version_categoria,
-        "version_subcategoria": version_subcategoria
+        "version_subcategoria": version_subcategoria,
+        "version_grupo":        version_grupo
     }
 
     try:
@@ -1063,22 +1206,30 @@ def predecir_ticket_completo(ticket: TicketCompleto, username: str = Depends(aut
                 subcat_confianza = top_sub[0]["probabilidad"]
                 subcategoria_id  = MAPA_NOMBRE_A_ID.get(subcat_nombre, "")
 
-    # ---------- REGISTRO: siempre, con las tres dimensiones juntas ----------
+    # ---------- GRUPO RESOLUTOR ----------
+    grupo = predecir_grupo(cliente_nombre, tipo_nombre, categoria_nombre, subcat_nombre, ticket.titulo)
+
+    # ---------- REGISTRO: siempre, con las dimensiones juntas ----------
     registrar_prediccion(
         ticket_id=ticket.id, code=ticket.code, titulo=ticket.titulo, descripcion=ticket.descripcion,
         client_id=ticket.client_id, cliente_nombre=cliente_nombre,
         tipo={"valor": tipo_nombre, "id": tipo_id, "confianza": tipo_confianza, "modelo_version": version_modelo},
         categoria={"valor": categoria_nombre, "id": categoria_id, "confianza": categoria_confianza, "modelo_version": version_categoria},
         subcategoria={"valor": subcat_nombre, "id": subcategoria_id, "confianza": subcat_confianza, "modelo_version": version_subcategoria},
+        grupo=(
+            {"valor": grupo["valor"], "id": grupo["id"], "confianza": grupo["confianza"], "modelo_version": version_grupo}
+            if modelo_grupo is not None else None
+        ),
     )
 
     return {
         "code": ticket.code,
         "id":   ticket.id,
         "cliente": cliente_nombre,
-        "tipo":         {"valor": tipo_nombre,     "id": tipo_id,         "confianza": tipo_confianza},
-        "categoria":    {"valor": categoria_nombre, "id": categoria_id,    "confianza": categoria_confianza},
-        "subcategoria": {"valor": subcat_nombre,    "id": subcategoria_id, "confianza": subcat_confianza}
+        "tipo":         {"valor": tipo_nombre,      "id": tipo_id,          "confianza": tipo_confianza},
+        "categoria":    {"valor": categoria_nombre, "id": categoria_id,     "confianza": categoria_confianza},
+        "subcategoria": {"valor": subcat_nombre,    "id": subcategoria_id,  "confianza": subcat_confianza},
+        "grupo":        {"valor": grupo["valor"],   "id": grupo["id"],      "confianza": grupo["confianza"]},
     }
 
 # endpoint para crear dataset de entrenamiento a partir del feedback
@@ -1107,7 +1258,7 @@ def build_dataset(username: str = Depends(autenticar_usuario)):
 def build_dataset_category(username: str = Depends(autenticar_usuario)):
  
     proceso = subprocess.run(
-        ["python", "build_training_dataset_category.py"],
+        ["python", "build_training_dataset_categoria.py"],
         cwd=CATEGORY_SCRIPTS_DIR,
         capture_output=True,
         text=True
@@ -1115,6 +1266,27 @@ def build_dataset_category(username: str = Depends(autenticar_usuario)):
  
     dataset_built = "DATASET_BUILT=true" in proceso.stdout
  
+    return {
+        "status": "dataset processed",
+        "dataset_built": dataset_built,
+        "stdout": proceso.stdout,
+        "stderr": proceso.stderr
+    }
+
+# endpoint para crear dataset de grupo
+
+@app.post("/build-dataset-group")
+def build_dataset_group(username: str = Depends(autenticar_usuario)):
+
+    proceso = subprocess.run(
+        ["python", "build_training_dataset_grupo.py"],
+        cwd=GROUP_SCRIPTS_DIR,
+        capture_output=True,
+        text=True
+    )
+
+    dataset_built = "DATASET_BUILT=true" in proceso.stdout
+
     return {
         "status": "dataset processed",
         "dataset_built": dataset_built,
@@ -1184,6 +1356,17 @@ def train_subcategory_model(background_tasks: BackgroundTasks, username: str = D
     return {
         "status": "entrenamiento iniciado",
         "tipo": "subcategoria",
+        "job_id": job_id
+    }
+
+@app.post("/train-group")
+def train_group_model(background_tasks: BackgroundTasks, username: str = Depends(verificar_admin)):
+
+    job_id = _iniciar_entrenamiento("grupo", "train_group_model.py", background_tasks, cwd=GROUP_SCRIPTS_DIR)
+
+    return {
+        "status": "entrenamiento iniciado",
+        "tipo": "grupo",
         "job_id": job_id
     }
 
@@ -1529,8 +1712,84 @@ def evaluate_subcategory_model(username: str = Depends(autenticar_usuario)):
         "metrics": data, "recarga": recarga
     }
 
-TipoModelo = Literal["padtypes", "categoria", "subcategoria"]
- 
+# endpoint para ejecutar evaluación del modelo de grupo
+
+@app.post("/evaluate-group")
+def evaluate_group_model(username: str = Depends(autenticar_usuario)):
+
+    query = text("""
+        SELECT accuracy, f1_score
+        FROM models
+        WHERE activo = true AND tipo = 'grupo'
+        ORDER BY fecha_entrenamiento DESC
+        LIMIT 1
+    """)
+
+    modelo_activo = None
+
+    try:
+        with engine.connect() as conn:
+            modelo_activo = conn.execute(query).mappings().first()
+    except Exception as e:
+        logger.error(f"Error consultando el modelo activo (grupo): {e}")
+
+    accuracy_actual = modelo_activo["accuracy"] if modelo_activo else None
+    f1_actual = modelo_activo["f1_score"] if modelo_activo else None
+
+    proceso = subprocess.run(
+        ["python", "evaluate_model_grupo.py", str(accuracy_actual), str(f1_actual)],
+        cwd=GROUP_SCRIPTS_DIR,
+        capture_output=True,
+        text=True
+    )
+
+    try:
+        data = json.loads(proceso.stdout.strip().split("\n")[-1])
+    except Exception:
+        return {
+            "error": "no se pudo parsear salida",
+            "stdout": proceso.stdout,
+            "stderr": proceso.stderr
+        }
+
+    insert_query = text("""
+    INSERT INTO models (nombre, version, archivo, accuracy, f1_score, fecha_entrenamiento, activo, tipo)
+    VALUES (:nombre, :version, :archivo, :accuracy, :f1, :fecha, :activo, :tipo)
+    ON CONFLICT (archivo)
+    DO UPDATE SET
+        accuracy = EXCLUDED.accuracy,
+        f1_score = EXCLUDED.f1_score,
+        fecha_entrenamiento = EXCLUDED.fecha_entrenamiento,
+        activo = EXCLUDED.activo
+    """)
+
+    with engine.connect() as conn:
+        if data["promovido"]:
+            conn.execute(text("""
+                UPDATE models
+                SET activo = false
+                WHERE tipo = :tipo AND activo = true AND archivo != :archivo
+            """), {"tipo": "grupo", "archivo": data["modelo_nuevo"]})
+
+        conn.execute(insert_query, {
+            "nombre": "clasificador_grupo",
+            "version": data["version_nuevo"],
+            "archivo": data["modelo_nuevo"],
+            "accuracy": data["accuracy_new"],
+            "f1": data["f1_new"],
+            "fecha": datetime.now(),
+            "activo": data["promovido"],
+            "tipo": "grupo"
+        })
+        conn.commit()
+
+    recarga = _recargar_si_promovido("grupo", data["promovido"])
+    return {
+        "status": "evaluation executed",
+        "metrics": data, "recarga": recarga
+    }
+
+TipoModelo = Literal["padtypes", "categoria", "subcategoria", "grupo"]
  
 def _cargar_modelo_por_tipo(tipo: TipoModelo):
     if tipo == "padtypes":
@@ -1539,7 +1798,8 @@ def _cargar_modelo_por_tipo(tipo: TipoModelo):
         cargar_modelo_categoria()
     elif tipo == "subcategoria":
         cargar_modelo_subcategoria()
- 
+    elif tipo == "grupo":
+        cargar_modelo_grupo()
  
 def _info_modelo_por_tipo(tipo: TipoModelo):
     if tipo == "padtypes":
@@ -1559,6 +1819,12 @@ def _info_modelo_por_tipo(tipo: TipoModelo):
             "tipo": tipo,
             "version": version_subcategoria,
             "clases": list(modelo_subcategoria["label_encoder"].classes_) if modelo_subcategoria else []
+        }
+    elif tipo == "grupo":
+        return {
+            "tipo": tipo,
+            "version": version_grupo,
+            "clases": list(modelo_grupo["label_encoder"].classes_) if modelo_grupo else []
         }
  
  
@@ -1669,13 +1935,15 @@ def obtener_tickets_pendientes(limit: int = 10, username: str = Depends(autentic
             tipo_predicho, tipo_id_predicho, tipo_confianza, tipo_revision,
             categoria_predicha, categoria_id_predicha, categoria_confianza, categoria_revision,
             subcategoria_predicha, subcategoria_id_predicha, subcategoria_confianza, subcategoria_revision,
+            grupo_predicho, grupo_id_predicho, grupo_confianza, grupo_revision,
             fecha_creacion
         FROM predicciones
         WHERE notificado = FALSE
           AND (
               tipo_revision         = 'pendiente' OR
               categoria_revision    = 'pendiente' OR
-              subcategoria_revision = 'pendiente'
+              subcategoria_revision = 'pendiente' OR
+              grupo_revision        = 'pendiente'
           )
         ORDER BY fecha_creacion ASC
         LIMIT :limit
@@ -1748,7 +2016,7 @@ def hay_tickets_fallidos_pendientes(username: str = Depends(autenticar_usuario))
 def obtener_tickets_fallidos_pendientes(limit: int = 50, username: str = Depends(autenticar_usuario)):
     query = text("""
         SELECT
-            id, incidente_codigo, tipo, categoria, subcategoria,
+            id, incidente_codigo, tipo, categoria, subcategoria, grupo,
             paso, mensaje_error, fecha_deteccion
         FROM tickets_guardado_fallido
         WHERE notificado = FALSE
@@ -1832,6 +2100,15 @@ def confirmar_ticket_completo(
                 )
                 campos_actualizados.append("subcategoria")
 
+            if pred["grupo_revision"] == "pendiente":
+                _guardar_correccion(
+                    conn, payload.id, "grupo",
+                    pred["grupo_predicho"], pred["grupo_id_predicho"],
+                    pred["grupo_predicho"], pred["grupo_id_predicho"],
+                    "confirmado", username
+                )
+                campos_actualizados.append("grupo")
+
             if not campos_actualizados:
                 return {"status": "sin cambios", "detalle": "ninguna dimensión estaba pendiente"}
 
@@ -1884,6 +2161,18 @@ def corregir_ticket_completo(
                     "corregido", username
                 )
                 campos_actualizados.append("subcategoria")
+
+            if payload.grupo_nombre:
+                if modelo_grupo is not None and payload.grupo_nombre not in modelo_grupo["catalogo_grupos_activos"]:
+                    return {"error": "grupo invalido", "grupos_validos": modelo_grupo["catalogo_grupos_activos"]}
+                grupo_id_corregido = payload.grupo_id or _grupo_id(payload.grupo_nombre)
+                _guardar_correccion(
+                    conn, payload.id, "grupo",
+                    pred["grupo_predicho"], pred["grupo_id_predicho"],
+                    payload.grupo_nombre, grupo_id_corregido,
+                    "corregido", username
+                )
+                campos_actualizados.append("grupo")
 
         return {"status": "corregido", "ticket_id": payload.id, "campos_actualizados": campos_actualizados}
     except Exception as e:
@@ -2056,7 +2345,9 @@ def categoria_model_info():
 # -------------- enpoints para recuperar categorias validas--------------
 
 @app.get("/categoria/opciones")
-def opciones_categoria(client_id: str, username: str = Depends(autenticar_usuario)):
+def opciones_categoria(
+    client_id: str, 
+    username: str = Depends(autenticar_usuario)):
     cliente_nombre = modelo_categoria["mapa_clientes"].get(client_id.upper(), "/")
     if cliente_nombre == "/":
         return {"cliente": None, "opciones": []}
@@ -2223,3 +2514,68 @@ def subcategoria_model_info():
         "metricas": modelo_subcategoria.get("metricas", {})
     }
 
+# ##########################################################
+# -----------------Prediccion de Grupo----------------------
+# ##########################################################
+
+@app.post("/grupo/predict")
+def predecir_grupo_endpoint(ticket: TicketGrupo, username: str = Depends(autenticar_usuario)):
+
+    if modelo_grupo is None:
+        raise HTTPException(status_code=503, detail="Modelo de grupo no cargado")
+
+    cliente_nombre = modelo_categoria["mapa_clientes"].get(ticket.client_id.upper(), "/")
+
+    grupo = predecir_grupo(cliente_nombre, ticket.tipo, ticket.categoria, ticket.subcategoria or "", ticket.titulo)
+
+    registrar_prediccion(
+        ticket_id=ticket.id, code=ticket.code, titulo=ticket.titulo, descripcion=ticket.descripcion,
+        client_id=ticket.client_id, cliente_nombre=cliente_nombre,
+        grupo={"valor": grupo["valor"], "id": grupo["id"], "confianza": grupo["confianza"], "modelo_version": version_grupo}
+    )
+
+    return {
+        "code":           ticket.code,
+        "id":             ticket.id,
+        "cliente":        cliente_nombre,
+        "grupo":          grupo["valor"],
+        "grupo_id":       grupo["id"],
+        "confianza":      grupo["confianza"],
+        "modelo_version": version_grupo,
+        "top":            grupo["top"],
+    }
+
+
+@app.get("/grupo/opciones")
+def opciones_grupo(
+    client_id: str, 
+    username: str = Depends(autenticar_usuario)):
+    """Grupos válidos para el desplegable de corrección (los del cliente; si no hay, todos)."""
+    if modelo_grupo is None:
+        raise HTTPException(status_code=503, detail="Modelo de grupo no cargado")
+    cliente_nombre = modelo_categoria["mapa_clientes"].get(client_id.upper(), "/")
+    nombres = list(modelo_grupo["mapa_cliente_grupos"].get(cliente_nombre, {}).keys())
+    if not nombres:
+        nombres = list(modelo_grupo["catalogo_grupos_activos"])
+
+    return {
+        "cliente": cliente_nombre if cliente_nombre != "/" else None,
+        "opciones": [{"nombre": n, "id": _grupo_id(n)} for n in nombres],
+    }
+
+
+@app.post("/grupo/reload")
+def reload_grupo(username: str = Depends(autenticar_usuario)):
+    cargar_modelo_grupo()
+    return {"status": "modelo de grupo recargado", "version": version_grupo}
+
+
+@app.get("/grupo/model-info")
+def grupo_model_info():
+    if modelo_grupo is None:
+        raise HTTPException(status_code=503, detail="Modelo de grupo no cargado")
+    return {
+        "version":  version_grupo,
+        "clases":   list(modelo_grupo["label_encoder"].classes_),
+        "metricas": modelo_grupo.get("metricas", {}),
+    }

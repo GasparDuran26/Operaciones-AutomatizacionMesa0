@@ -15,11 +15,14 @@ interface PrediccionPendiente {
   tipo_confianza: number | string | null;
   tipo_revision: string | null;
   categoria_predicha: string | null;
-  categoria_confianza: number | string | null;
+  categoria_confianza: number | string | null;                        
   categoria_revision: string | null;
   subcategoria_predicha: string | null;
   subcategoria_confianza: number | string | null;
   subcategoria_revision: string | null;
+  grupo_predicho: string | null;
+  grupo_confianza: number | string | null;
+  grupo_revision: string | null;
   fecha_creacion: string;
 }
 
@@ -29,12 +32,14 @@ interface ConfirmarResponse {
   automatizacion?: "iniciada" | "omitida";
 }
 
-type Dimension = "tipo" | "categoria" | "subcategoria";
+type Dimension = "tipo" | "categoria" | "subcategoria" | "grupo";
+const DIMENSIONES: Dimension[] = ["tipo", "categoria", "subcategoria", "grupo"];
 
 const ETIQUETAS: Record<Dimension, string> = {
   tipo: "Tipo",
   categoria: "Categoría",
   subcategoria: "Subcategoría",
+  grupo: "Grupo",
 };
 
 function formatearConfianza(valor: number | string | null): string {
@@ -70,6 +75,7 @@ const CAMPOS: Record<
   tipo: { valor: "tipo_predicho", confianza: "tipo_confianza", revision: "tipo_revision" },
   categoria: { valor: "categoria_predicha", confianza: "categoria_confianza", revision: "categoria_revision" },
   subcategoria: { valor: "subcategoria_predicha", confianza: "subcategoria_confianza", revision: "subcategoria_revision" },
+  grupo: { valor: "grupo_predicho", confianza: "grupo_confianza", revision: "grupo_revision" },
 };
 
 function datosDimension(t: PrediccionPendiente, d: Dimension) {
@@ -142,7 +148,7 @@ export default function RevisionCola() {
     },
   });
 
-  // Escape cierra el diálogo (si no se está enviando)
+  // Escape cierra el diálogo
   useEffect(() => {
     if (!porConfirmar) return;
     const onKey = (e: KeyboardEvent) => {
@@ -152,7 +158,6 @@ export default function RevisionCola() {
     return () => window.removeEventListener("keydown", onKey);
   }, [porConfirmar, confirmarMutation.isPending]);
 
-  const dimensiones: Dimension[] = ["tipo", "categoria", "subcategoria"];
 
   return (
     <div>
@@ -184,7 +189,7 @@ export default function RevisionCola() {
               <p className="mt-0.5 text-xs text-muted">{t.cliente_nombre ?? "cliente desconocido"}</p>
 
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                {dimensiones.map((d) => {
+                {DIMENSIONES .map((d) => {
                   const { valor, confianza, revision } = datosDimension(t, d);
                   const pendiente = revision === "pendiente";
                   return (
@@ -260,7 +265,7 @@ export default function RevisionCola() {
             </p>
 
             <dl className="mt-3 divide-y divide-line border border-line text-sm">
-              {dimensiones.map((d) => {
+              {DIMENSIONES.map((d) => {
                 const { valor, confianza, revision } = datosDimension(porConfirmar, d);
                 return (
                   <div key={d} className="grid grid-cols-[7rem_1fr] gap-3 px-3 py-2">

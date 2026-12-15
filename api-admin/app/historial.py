@@ -22,7 +22,7 @@ def requiere_revisor(usuario: dict = Depends(obtener_usuario_actual)) -> dict:
         raise HTTPException(status_code=403, detail="Tu rol no permite modificar predicciones.")
     return usuario
 
-TipoCampo = Literal["tipo", "categoria", "subcategoria"]
+TipoCampo = Literal["tipo", "categoria", "subcategoria", "grupo"]
 Estado = Literal["todas", "pendientes", "revisadas", "automaticas"]
 
 # Columnas fijas por dimensión
@@ -30,6 +30,7 @@ COL_REVISION = {
     "tipo": "tipo_revision",
     "categoria": "categoria_revision",
     "subcategoria": "subcategoria_revision",
+    "grupo": "grupo_revision"
 }
 
 # Filtros por estado de revisión del ticket 
@@ -40,16 +41,19 @@ FILTROS_ESTADO = {
         tipo_revision = 'pendiente'
         OR categoria_revision = 'pendiente'
         OR subcategoria_revision = 'pendiente'
+        OR grupo_revision = 'pendiente'
     )""",
     # Ninguna pendiente y al menos una confirmada/corregida por una persona.
     "revisadas": """(
         COALESCE(tipo_revision, '') <> 'pendiente'
         AND COALESCE(categoria_revision, '') <> 'pendiente'
         AND COALESCE(subcategoria_revision, '') <> 'pendiente'
+        AND COALESCE(grupo_revision, '') <> 'pendiente'
         AND (
             tipo_revision IN ('confirmado', 'corregido')
             OR categoria_revision IN ('confirmado', 'corregido')
             OR subcategoria_revision IN ('confirmado', 'corregido')
+            OR grupo_revision IN ('confirmado', 'corregido')
         )
     )""",
     # Las tres dimensiones aceptadas automáticamente.
@@ -57,6 +61,7 @@ FILTROS_ESTADO = {
         tipo_revision = 'NA'
         AND categoria_revision = 'NA'
         AND subcategoria_revision = 'NA'
+        AND grupo_revision = 'NA'
     )""",
 }
 
@@ -83,6 +88,7 @@ def listar(
             OR tipo_predicho ILIKE :q
             OR categoria_predicha ILIKE :q
             OR subcategoria_predicha ILIKE :q
+            OR grupo_predicho ILIKE :q
         )"""
 
     where = f"{filtro_estado} AND {filtro_busqueda}"
@@ -94,6 +100,7 @@ def listar(
             p.tipo_predicho, p.tipo_confianza, p.tipo_modelo_version, p.tipo_revision,
             p.categoria_predicha, p.categoria_confianza, p.categoria_modelo_version, p.categoria_revision,
             p.subcategoria_predicha, p.subcategoria_confianza, p.subcategoria_modelo_version, p.subcategoria_revision,
+            p.grupo_predicho, p.grupo_confianza, p.grupo_modelo_version, p.grupo_revision,
             p.notificado, p.fecha_creacion, p.fecha_actualizacion,
             (SELECT COUNT(*) FROM correcciones c WHERE c.prediccion_id = p.id) AS n_correcciones
         FROM predicciones p

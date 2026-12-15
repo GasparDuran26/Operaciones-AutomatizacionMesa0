@@ -13,9 +13,9 @@ from .dependencies import obtener_usuario_actual
 
 router = APIRouter(prefix="/modelos", tags=["modelos"])
 
-TipoModelo = Literal["padtypes", "categoria", "subcategoria"]
+TipoModelo = Literal["padtypes", "categoria", "subcategoria", "grupo"]
 
-ML_API_URL = os.getenv("API_ML_BASE_URL", "http://api:8000")
+ML_API_URL = os.getenv("API_ML_BASE_URL")
 
 def _forward_auth_header(request: Request) -> dict:
     auth = request.headers.get("authorization")
@@ -38,7 +38,7 @@ async def listar_modelos(request: Request, usuario: dict = Depends(obtener_usuar
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         try:
-            resp = await client.get(f"{ML_API_URL}/models", headers=headers)
+            resp = await client.get(f"{ML_API_URL}models", headers=headers)
             resp.raise_for_status()
         except httpx.HTTPStatusError as e:
             raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
@@ -48,8 +48,7 @@ async def listar_modelos(request: Request, usuario: dict = Depends(obtener_usuar
     return resp.json()
 
 # ============================================================
-# Activar una versión — proxy a api-ml (tiene que recargar
-# el modelo en memoria de SU proceso, api-admin no puede)
+# Activar una versión — proxy a api-ml 
 # ============================================================
 
 @router.post("/models/activar")
@@ -61,7 +60,7 @@ def activar_modelo(
     headers = _forward_auth_header(request)
     try:
         resp = api_ml_post(
-            "/set-model",
+            "set-model",
             headers=headers,
             params={"nombre_modelo": payload.archivo, "tipo": payload.tipo}
         )
@@ -88,9 +87,10 @@ def disparar_reentrenamiento(
     headers = _forward_auth_header(request)
 
     endpoint = {
-        "padtypes": "/train",
-        "categoria": "/train-category",
-        "subcategoria": "/train-subcategory",
+        "padtypes": "train",
+        "categoria": "train-category",
+        "subcategoria": "train-subcategory",
+        "grupo": "train-group",
     }[tipo]
 
     timeout = 300.0 if tipo == "padtypes" else 30.0
@@ -139,7 +139,14 @@ def construir_dataset(
     usuario: dict = Depends(requerir_rol("admin"))
 ):
     headers = _forward_auth_header(request)
-    endpoint = "/build-dataset" if tipo == "padtypes" else "/build-dataset-category"
+    endpoint = ""
+
+    if tipo == "padtypes":
+        endpoint = "build-dataset"
+    elif tipo == "grupo":
+        endpoint = "build-dataset-group"
+    else:
+        endpoint = "build-dataset-category"
 
     try:
         resp = api_ml_post(endpoint, headers=headers, timeout=120.0)
@@ -159,9 +166,10 @@ def evaluar_modelo(
 ):
     headers = _forward_auth_header(request)
     endpoint = {
-        "padtypes": "/evaluate",
-        "categoria": "/evaluate-category",
-        "subcategoria": "/evaluate-subcategory",
+        "padtypes": "evaluate",
+        "categoria": "evaluate-category",
+        "subcategoria": "evaluate-subcategory",
+        "grupo": "evaluate-group",
     }[tipo]
 
     try:

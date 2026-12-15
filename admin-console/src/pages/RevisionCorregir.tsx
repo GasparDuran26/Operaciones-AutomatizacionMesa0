@@ -14,6 +14,7 @@ interface PrediccionDetalle {
   tipo_predicho: string | null;
   categoria_predicha: string | null;
   subcategoria_predicha: string | null;
+  grupo_predicho: string | null;
 }
 
 interface Opcion {
@@ -32,8 +33,7 @@ const OPCIONES_TIPO: Opcion[] = [
   { nombre: "Requerimiento", id: "C87AF0DB-319C-432A-8850-29F46FC36402" },
 ];
 
-// "Sin subcategoría". No es lo mismo que null, que significa "sin cambio":
-// null no se envía al backend, y este valor sí.
+// Sin subcategoría.
 const SIN_SUBCATEGORIA: Opcion = { nombre: "/", id: "" };
 
 export default function RevisionCorregir() {
@@ -44,6 +44,7 @@ export default function RevisionCorregir() {
   const [tipoSel, setTipoSel] = useState<Opcion | null>(null);
   const [categoriaSel, setCategoriaSel] = useState<Opcion | null>(null);
   const [subcategoriaSel, setSubcategoriaSel] = useState<Opcion | null>(null);
+  const [grupoSel, setGrupoSel] = useState<Opcion | null>(null);
   const [resultado, setResultado] = useState<ResultadoCorreccion | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +73,13 @@ export default function RevisionCorregir() {
       ),
     enabled: !!id && !!categoriaSel,
   });
+  
+  const { data: opcionesGrupo } = useQuery({
+    queryKey: ["opciones-grupo", id],
+    queryFn: () =>
+      api.get<{ opciones: Opcion[] }>(`/predicciones/${id}/opciones-grupo`, token),
+    enabled: !!id,
+  });
 
   const corregirMutation = useMutation({
     mutationFn: () =>
@@ -80,9 +88,8 @@ export default function RevisionCorregir() {
         {
           ...(tipoSel ? { tipo_nombre: tipoSel.nombre, tipo_id: tipoSel.id } : {}),
           ...(categoriaSel ? { categoria_nombre: categoriaSel.nombre, categoria_id: categoriaSel.id } : {}),
-          ...(subcategoriaSel
-            ? { subcategoria_nombre: subcategoriaSel.nombre, subcategoria_id: subcategoriaSel.id }
-            : {}),
+          ...(subcategoriaSel ? { subcategoria_nombre: subcategoriaSel.nombre, subcategoria_id: subcategoriaSel.id } : {}),
+          ...(grupoSel ? { grupo_nombre: grupoSel.nombre, grupo_id: grupoSel.id } : {}),
         },
         token
       ),
@@ -99,11 +106,11 @@ export default function RevisionCorregir() {
 
   const huboExito = resultado?.proactivanet.status === "success";
 
-  // El "/" se maneja aparte (SIN_SUBCATEGORIA), así que se excluye si el backend lo manda en la lista.
+  // SIN_SUBCATEGORIA
   const subOpciones = (opcionesSubcategoria?.opciones ?? []).filter((o) => o.nombre !== "/");
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-xl"> 
       <button onClick={() => navigate("/revision")} className="text-sm text-muted hover:text-paper">
         ← Volver a la cola
       </button>
@@ -150,9 +157,6 @@ export default function RevisionCorregir() {
             onChange={(e) => {
               const opcion = opcionesCategoria?.opciones.find((o) => o.nombre === e.target.value) ?? null;
               setCategoriaSel(opcion);
-              // Categoría nueva: la subcategoría arranca en "/" (sin subcategoría), porque la
-              // subcategoría anterior ya no pertenece a la nueva categoría.
-              // Categoría "Sin cambio": la subcategoría también queda sin cambio (null).
               setSubcategoriaSel(opcion ? SIN_SUBCATEGORIA : null);
             }}
           >
@@ -194,6 +198,25 @@ export default function RevisionCorregir() {
           </select>
         </div>
 
+        <div>
+          <label className="text-xs uppercase text-muted">
+            Grupo <span className="normal-case text-muted">(actual: {pred.grupo_predicho ?? "—"})</span>
+          </label>
+          <select
+            className="mt-1 w-full border border-line bg-panel px-3 py-2 font-mono text-sm text-paper"
+            value={grupoSel?.nombre ?? ""}
+            onChange={(e) => {
+              const opcion = opcionesGrupo?.opciones.find((o) => o.nombre === e.target.value) ?? null;
+              setGrupoSel(opcion);
+            }}
+          >
+            <option value="">Sin cambio</option>
+            {opcionesGrupo?.opciones.map((o) => (
+              <option key={o.id} value={o.nombre}>{o.nombre}</option>
+            ))}
+          </select>
+        </div>
+
         {error && <p className="text-sm text-danger">{error}</p>}
 
         {resultado && (
@@ -206,7 +229,7 @@ export default function RevisionCorregir() {
 
         <div className="flex gap-2">
           <Button
-            disabled={(!tipoSel && !categoriaSel && !subcategoriaSel) || corregirMutation.isPending}
+            disabled={(!tipoSel && !categoriaSel && !subcategoriaSel && !grupoSel) || corregirMutation.isPending}
             onClick={() => corregirMutation.mutate()}
           >
             {corregirMutation.isPending ? "Guardando…" : "Guardar y aplicar"}

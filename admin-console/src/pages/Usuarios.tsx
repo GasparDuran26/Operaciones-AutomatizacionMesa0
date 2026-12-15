@@ -71,7 +71,7 @@ export default function Usuarios() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // La búsqueda espera un momento después de dejar de escribir antes de consultar.
+  // La búsqueda espera un momento después de dejar de escribir antes de consultar
   useEffect(() => {
     const t = setTimeout(() => setBusqueda(busquedaInput.trim()), 350);
     return () => clearTimeout(t);
@@ -407,7 +407,7 @@ function FilaUsuario({
   onCambiarActivo: (activo: boolean) => void;
 }) {
   const activo = u.is_active === true;
-  // Si el rol guardado ya no está en la lista, se muestra igual para no esconderlo.
+  // Si el rol guardado ya no está en la lista, se muestra igual para no esconderlo
   const opcionesRol = u.role && !roles.includes(u.role) ? [u.role, ...roles] : roles;
 
   return (

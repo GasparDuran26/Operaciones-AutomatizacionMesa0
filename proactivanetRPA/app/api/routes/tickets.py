@@ -38,6 +38,7 @@ class TicketItem(BaseModel):
     tipo: str
     categoria: str
     subcategoria: str
+    grupo: str | None = None  # Nuevo campo opcional para el grupo
 
 class TicketBatchRequest(BaseModel):
     tickets: List[TicketItem]

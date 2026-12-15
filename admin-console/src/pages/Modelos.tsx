@@ -13,7 +13,7 @@ interface Modelo {
   f1_score: number | null;
   fecha_entrenamiento: string;
   activo: boolean;
-  tipo: "padtypes" | "categoria" | "subcategoria";
+  tipo: "padtypes" | "categoria" | "subcategoria" | "grupo";
 }
 
 interface TrainingJob {
@@ -24,12 +24,15 @@ interface TrainingJob {
 }
 
 type Tipo = Modelo["tipo"];
-type Grupo = "padtypes" | "categoria_subcategoria";
+
+// Secciones de la pantalla 
+type Seccion = "padtypes" | "categoria_subcategoria" | "grupo";
 
 const ETIQUETA_TIPO: Record<Tipo, string> = {
   padtypes: "Tipo",
   categoria: "Categoría",
   subcategoria: "Subcategoría",
+  grupo: "Grupo",
 };
 
 function formatearMetrica(valor: number | null) {
@@ -49,17 +52,89 @@ async function esperarJob(jobId: string, token: string | null): Promise<Training
   return job;
 }
 
+// ---------- Tabla de modelos ----------
+
+function TablaModelo({
+  tipo,
+  lista,
+  activandoArchivo,
+  onActivar,
+}: {
+  tipo: Tipo;
+  lista: Modelo[];
+  activandoArchivo: string | null;
+  onActivar: (tipo: Tipo, archivo: string) => void;
+}) {
+  return (
+    <div className="mt-3 overflow-hidden border border-line bg-panel">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-line text-xs uppercase text-muted">
+            <th className="px-4 py-2 font-normal">{ETIQUETA_TIPO[tipo]}</th>
+            <th className="px-4 py-2 font-normal">Archivo</th>
+            <th className="px-4 py-2 font-normal">Accuracy</th>
+            <th className="px-4 py-2 font-normal">F1</th>
+            <th className="px-4 py-2 font-normal">Entrenado</th>
+            <th className="px-4 py-2 font-normal">Estado</th>
+            <th className="px-4 py-2 font-normal"></th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {lista.map((m) => (
+            <tr key={m.id}>
+              <td className="px-4 py-2 font-mono text-paper">{m.version}</td>
+              <td className="max-w-xs truncate px-4 py-2 font-mono text-xs text-muted">{m.archivo}</td>
+              <td className="px-4 py-2 text-paper">{formatearMetrica(m.accuracy)}</td>
+              <td className="px-4 py-2 text-paper">{formatearMetrica(m.f1_score)}</td>
+              <td className="px-4 py-2 text-muted">{new Date(m.fecha_entrenamiento).toLocaleString()}</td>
+              <td className="px-4 py-2">
+                {m.activo ? (
+                  <span className="text-xs text-signal">Activo</span>
+                ) : (
+                  <span className="text-xs text-muted">—</span>
+                )}
+              </td>
+              <td className="px-4 py-2 text-right">
+                {!m.activo && (
+                  <Button
+                    variant="ghost"
+                    disabled={activandoArchivo === m.archivo}
+                    onClick={() => onActivar(tipo, m.archivo)}
+                  >
+                    {activandoArchivo === m.archivo ? "Activando…" : "Activar"}
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+          {lista.length === 0 && (
+            <tr>
+              <td colSpan={7} className="px-4 py-6 text-center text-sm text-muted">
+                Sin modelos entrenados todavía.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------- Pantalla ----------
+
 export default function Modelos() {
   const { token } = useAuth();
   const queryClient = useQueryClient();
 
-  const [estadoPorGrupo, setEstadoPorGrupo] = useState<Record<Grupo, string | null>>({
+  const [estadoPorSeccion, setEstadoPorSeccion] = useState<Record<Seccion, string | null>>({
     padtypes: null,
     categoria_subcategoria: null,
+    grupo: null,
   });
-  const [mensajePorGrupo, setMensajePorGrupo] = useState<Record<Grupo, string | null>>({
+  const [mensajePorSeccion, setMensajePorSeccion] = useState<Record<Seccion, string | null>>({
     padtypes: null,
     categoria_subcategoria: null,
+    grupo: null,
   });
   const [activandoArchivo, setActivandoArchivo] = useState<string | null>(null);
 
@@ -68,11 +143,11 @@ export default function Modelos() {
     queryFn: () => api.get<{ total: number; modelos: Modelo[] }>("/modelos", token),
   });
 
-  function setEstado(grupo: Grupo, estado: string | null) {
-    setEstadoPorGrupo((prev) => ({ ...prev, [grupo]: estado }));
+  function setEstado(seccion: Seccion, estado: string | null) {
+    setEstadoPorSeccion((prev) => ({ ...prev, [seccion]: estado }));
   }
-  function setMensaje(grupo: Grupo, mensaje: string | null) {
-    setMensajePorGrupo((prev) => ({ ...prev, [grupo]: mensaje }));
+  function setMensaje(seccion: Seccion, mensaje: string | null) {
+    setMensajePorSeccion((prev) => ({ ...prev, [seccion]: mensaje }));
   }
 
   async function entrenarPadtypes() {
@@ -117,47 +192,47 @@ export default function Modelos() {
     if (!confirm("Reentrenar los modelos de Categoría y Subcategoría. Este proceso entrena ambos en conjunto y puede tardar varios minutos. La página quedará ocupada mientras tanto. ¿Continuar?")) {
       return;
     }
-    const grupo: Grupo = "categoria_subcategoria";
-    setMensaje(grupo, null);
+    const seccion: Seccion = "categoria_subcategoria";
+    setMensaje(seccion, null);
 
     try {
       // dataset único, sirve para ambos modelos
-      setEstado(grupo, "Construyendo dataset…");
+      setEstado(seccion, "Construyendo dataset…");
       const dataset = await api.post<{ dataset_built: boolean }>(`/modelos/dataset/categoria`, {}, token);
 
       if (!dataset.dataset_built) {
-        setEstado(grupo, null);
-        setMensaje(grupo, "No hay suficiente feedback nuevo para generar el dataset. Reentrenamiento cancelado.");
+        setEstado(seccion, null);
+        setMensaje(seccion, "No hay suficiente feedback nuevo para generar el dataset. Reentrenamiento cancelado.");
         return;
       }
 
       // --- categoría ---
-      setEstado(grupo, "Entrenando categoría…");
+      setEstado(seccion, "Entrenando categoría…");
       const { job_id: jobCategoria } = await api.post<{ job_id: string }>(
         `/modelos/reentrenamientos/categoria`, {}, token
       );
       const jobCat = await esperarJob(jobCategoria, token);
       if (jobCat.estado === "error") {
-        setEstado(grupo, null);
-        setMensaje(grupo, `El entrenamiento de categoría falló: ${jobCat.stderr ?? "sin detalle"}`);
+        setEstado(seccion, null);
+        setMensaje(seccion, `El entrenamiento de categoría falló: ${jobCat.stderr ?? "sin detalle"}`);
         return;
       }
 
-      setEstado(grupo, "Evaluando categoría…");
+      setEstado(seccion, "Evaluando categoría…");
       const evalCategoria = await api.post<{ metrics: { promovido: boolean } }>(
         `/modelos/evaluaciones/categoria`, {}, token
       );
 
       // --- subcategoría ---
-      setEstado(grupo, "Entrenando subcategoría…");
+      setEstado(seccion, "Entrenando subcategoría…");
       const { job_id: jobSubcategoria } = await api.post<{ job_id: string }>(
         `/modelos/reentrenamientos/subcategoria`, {}, token
       );
       const jobSub = await esperarJob(jobSubcategoria, token);
       if (jobSub.estado === "error") {
-        setEstado(grupo, null);
+        setEstado(seccion, null);
         setMensaje(
-          grupo,
+          seccion,
           `Categoría: ${evalCategoria.metrics.promovido ? "promovida" : "no promovida"}. ` +
           `El entrenamiento de subcategoría falló: ${jobSub.stderr ?? "sin detalle"}`
         );
@@ -165,21 +240,66 @@ export default function Modelos() {
         return;
       }
 
-      setEstado(grupo, "Evaluando subcategoría…");
+      setEstado(seccion, "Evaluando subcategoría…");
       const evalSubcategoria = await api.post<{ metrics: { promovido: boolean } }>(
         `/modelos/evaluaciones/subcategoria`, {}, token
       );
 
-      setEstado(grupo, null);
+      setEstado(seccion, null);
       setMensaje(
-        grupo,
+        seccion,
         `Entrenamiento completado. Categoría: ${evalCategoria.metrics.promovido ? "promovida a activa" : "no superó al modelo actual"}. ` +
         `Subcategoría: ${evalSubcategoria.metrics.promovido ? "promovida a activa" : "no superó al modelo actual"}.`
       );
       queryClient.invalidateQueries({ queryKey: ["modelos"] });
     } catch (err) {
-      setEstado(grupo, null);
-      setMensaje(grupo, err instanceof ApiError ? err.message : "Ocurrió un error durante el proceso.");
+      setEstado(seccion, null);
+      setMensaje(seccion, err instanceof ApiError ? err.message : "Ocurrió un error durante el proceso.");
+    }
+  }
+
+  async function entrenarGrupo() {
+    if (!confirm("Reentrenar el modelo de Grupo. Este proceso puede tardar varios minutos y la página quedará ocupada mientras tanto. ¿Continuar?")) {
+      return;
+    }
+    const seccion: Seccion = "grupo";
+    setMensaje(seccion, null);
+
+    try {
+      setEstado(seccion, "Construyendo dataset…");
+      const dataset = await api.post<{ dataset_built: boolean }>(`/modelos/dataset/grupo`, {}, token);
+
+      if (!dataset.dataset_built) {
+        setEstado(seccion, null);
+        setMensaje(seccion, "No hay suficiente feedback nuevo para generar el dataset. Reentrenamiento cancelado.");
+        return;
+      }
+
+      setEstado(seccion, "Entrenando…");
+      const { job_id } = await api.post<{ job_id: string }>(`/modelos/reentrenamientos/grupo`, {}, token);
+      const job = await esperarJob(job_id, token);
+      if (job.estado === "error") {
+        setEstado(seccion, null);
+        setMensaje(seccion, `El entrenamiento de grupo falló: ${job.stderr ?? "sin detalle"}`);
+        return;
+      }
+
+      setEstado(seccion, "Evaluando…");
+      const evaluacion = await api.post<{ metrics: { promovido: boolean } }>(
+        `/modelos/evaluaciones/grupo`, {}, token
+      );
+
+      setEstado(seccion, null);
+      setMensaje(
+        seccion,
+        evaluacion.metrics.promovido
+          ? "Entrenamiento completado: el nuevo modelo fue promovido a activo."
+          : "Entrenamiento completado: el nuevo modelo no superó al actual, sigue vigente el anterior."
+      );
+      queryClient.invalidateQueries({ queryKey: ["modelos"] });
+    } catch (err) {
+      setEstado(seccion, null);
+      setMensaje(seccion, err instanceof ApiError ? err.message : "Ocurrió un error durante el proceso.");
     }
   }
 
@@ -192,70 +312,18 @@ export default function Modelos() {
       await api.post(`/modelos/models/activar`, { tipo, archivo }, token);
       queryClient.invalidateQueries({ queryKey: ["modelos"] });
     } catch (err) {
-      const grupo: Grupo = tipo === "padtypes" ? "padtypes" : "categoria_subcategoria";
-      setMensaje(grupo, err instanceof ApiError ? err.message : "No se pudo activar el modelo.");
+      const seccion: Seccion =
+        tipo === "padtypes" ? "padtypes" : tipo === "grupo" ? "grupo" : "categoria_subcategoria";
+      setMensaje(seccion, err instanceof ApiError ? err.message : "No se pudo activar el modelo.");
     } finally {
       setActivandoArchivo(null);
     }
   }
 
   const modelos = data?.modelos ?? [];
-  const grupos: Record<string, Modelo[]> = {};
+  const porTipo: Record<string, Modelo[]> = {};
   for (const m of modelos) {
-    (grupos[m.tipo] ??= []).push(m);
-  }
-
-  function TablaModelo({ tipo }: { tipo: Tipo }) {
-    const lista = grupos[tipo] ?? [];
-    return (
-      <div className="mt-3 overflow-hidden border border-line bg-panel">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-xs uppercase text-muted">
-              <th className="px-4 py-2 font-normal">{ETIQUETA_TIPO[tipo]}</th>
-              <th className="px-4 py-2 font-normal">Archivo</th>
-              <th className="px-4 py-2 font-normal">Accuracy</th>
-              <th className="px-4 py-2 font-normal">F1</th>
-              <th className="px-4 py-2 font-normal">Entrenado</th>
-              <th className="px-4 py-2 font-normal">Estado</th>
-              <th className="px-4 py-2 font-normal"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {lista.map((m) => (
-              <tr key={m.id}>
-                <td className="px-4 py-2 font-mono text-paper">{m.version}</td>
-                <td className="max-w-xs truncate px-4 py-2 font-mono text-xs text-muted">{m.archivo}</td>
-                <td className="px-4 py-2 text-paper">{formatearMetrica(m.accuracy)}</td>
-                <td className="px-4 py-2 text-paper">{formatearMetrica(m.f1_score)}</td>
-                <td className="px-4 py-2 text-muted">{new Date(m.fecha_entrenamiento).toLocaleString()}</td>
-                <td className="px-4 py-2">
-                  {m.activo ? <span className="text-xs text-signal">Activo</span> : <span className="text-xs text-muted">—</span>}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  {!m.activo && (
-                    <Button
-                      variant="ghost"
-                      disabled={activandoArchivo === m.archivo}
-                      onClick={() => activarModelo(tipo, m.archivo)}
-                    >
-                      {activandoArchivo === m.archivo ? "Activando…" : "Activar"}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {lista.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-sm text-muted">
-                  Sin modelos entrenados todavía.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    );
+    (porTipo[m.tipo] ??= []).push(m);
   }
 
   return (
@@ -274,41 +342,81 @@ export default function Modelos() {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-paper">Tipo</h3>
               <div className="flex items-center gap-3">
-                {estadoPorGrupo.padtypes && (
-                  <span className="text-xs text-muted">{estadoPorGrupo.padtypes}</span>
+                {estadoPorSeccion.padtypes && (
+                  <span className="text-xs text-muted">{estadoPorSeccion.padtypes}</span>
                 )}
-                <Button variant="ghost" disabled={!!estadoPorGrupo.padtypes} onClick={entrenarPadtypes}>
+                <Button variant="ghost" disabled={!!estadoPorSeccion.padtypes} onClick={entrenarPadtypes}>
                   Reentrenar
                 </Button>
               </div>
             </div>
-            {mensajePorGrupo.padtypes && <p className="mt-1 text-xs text-muted">{mensajePorGrupo.padtypes}</p>}
-            <TablaModelo tipo="padtypes" />
+            {mensajePorSeccion.padtypes && (
+              <p className="mt-1 text-xs text-muted">{mensajePorSeccion.padtypes}</p>
+            )}
+            <TablaModelo
+              tipo="padtypes"
+              lista={porTipo.padtypes ?? []}
+              activandoArchivo={activandoArchivo}
+              onActivar={activarModelo}
+            />
           </div>
 
           <div className="mt-8">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-paper">Categoría y Subcategoría</h3>
               <div className="flex items-center gap-3">
-                {estadoPorGrupo.categoria_subcategoria && (
-                  <span className="text-xs text-muted">{estadoPorGrupo.categoria_subcategoria}</span>
+                {estadoPorSeccion.categoria_subcategoria && (
+                  <span className="text-xs text-muted">{estadoPorSeccion.categoria_subcategoria}</span>
                 )}
                 <Button
                   variant="ghost"
-                  disabled={!!estadoPorGrupo.categoria_subcategoria}
+                  disabled={!!estadoPorSeccion.categoria_subcategoria}
                   onClick={entrenarCategoriaYSubcategoria}
                 >
                   Reentrenar ambos
                 </Button>
               </div>
             </div>
-            {mensajePorGrupo.categoria_subcategoria && (
-              <p className="mt-1 text-xs text-muted">{mensajePorGrupo.categoria_subcategoria}</p>
+            {mensajePorSeccion.categoria_subcategoria && (
+              <p className="mt-1 text-xs text-muted">{mensajePorSeccion.categoria_subcategoria}</p>
             )}
             <p className="mt-3 text-xs uppercase text-muted">Categoría</p>
-            <TablaModelo tipo="categoria" />
+            <TablaModelo
+              tipo="categoria"
+              lista={porTipo.categoria ?? []}
+              activandoArchivo={activandoArchivo}
+              onActivar={activarModelo}
+            />
             <p className="mt-4 text-xs uppercase text-muted">Subcategoría</p>
-            <TablaModelo tipo="subcategoria" />
+            <TablaModelo
+              tipo="subcategoria"
+              lista={porTipo.subcategoria ?? []}
+              activandoArchivo={activandoArchivo}
+              onActivar={activarModelo}
+            />
+          </div>
+
+          <div className="mt-8">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-paper">Grupo</h3>
+              <div className="flex items-center gap-3">
+                {estadoPorSeccion.grupo && (
+                  <span className="text-xs text-muted">{estadoPorSeccion.grupo}</span>
+                )}
+                <Button variant="ghost" disabled={!!estadoPorSeccion.grupo} onClick={entrenarGrupo}>
+                  Reentrenar
+                </Button>
+              </div>
+            </div>
+            {mensajePorSeccion.grupo && (
+              <p className="mt-1 text-xs text-muted">{mensajePorSeccion.grupo}</p>
+            )}
+            <TablaModelo
+              tipo="grupo"
+              lista={porTipo.grupo ?? []}
+              activandoArchivo={activandoArchivo}
+              onActivar={activarModelo}
+            />
           </div>
         </>
       )}

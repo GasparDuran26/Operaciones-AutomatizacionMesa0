@@ -9,11 +9,9 @@ from .modelos import TipoModelo
 
 router = APIRouter(prefix="/metricas", tags=["metricas"])
 
-TipoCampo = Literal["tipo", "categoria", "subcategoria"]
+TipoCampo = Literal["tipo", "categoria", "subcategoria", "grupo"]
 
-# Nombres de columna por dimensión — fijos en este dict, nunca se
-# interpolan directo desde lo que manda el usuario, así que es seguro
-# usarlos en f-strings de SQL más abajo.
+# Nombres de columna por dimensión
 COLUMNAS = {
     "tipo": {
         "predicho": "tipo_predicho",
@@ -30,6 +28,11 @@ COLUMNAS = {
         "id": "subcategoria_id_predicha",
         "confianza": "subcategoria_confianza",
     },
+    "grupo": {
+        "predicho": "grupo_predicho",
+        "id": "grupo_id_predicho",
+        "confianza": "grupo_confianza",
+    }
 }
 
 
@@ -43,11 +46,13 @@ def resumen(usuario: dict = Depends(obtener_usuario_actual)):
                 WHERE tipo_revision = 'pendiente'
                    OR categoria_revision = 'pendiente'
                    OR subcategoria_revision = 'pendiente'
+                   OR grupo_revision = 'pendiente'
             ) AS tickets_pendientes,
             COUNT(*) FILTER (
                 WHERE tipo_revision = 'NA'
                   AND categoria_revision = 'NA'
                   AND subcategoria_revision = 'NA'
+                  AND grupo_revision = 'NA'
             ) AS tickets_auto_aceptados,
 
             COUNT(*) FILTER (WHERE tipo_predicho IS NOT NULL) AS tipo_total,
@@ -60,7 +65,11 @@ def resumen(usuario: dict = Depends(obtener_usuario_actual)):
 
             COUNT(*) FILTER (WHERE subcategoria_predicha IS NOT NULL) AS subcategoria_total,
             SUM(CASE WHEN subcategoria_revision = 'pendiente' THEN 1 ELSE 0 END) AS subcategoria_pendientes,
-            SUM(CASE WHEN subcategoria_revision = 'NA' THEN 1 ELSE 0 END) AS subcategoria_auto_aceptados
+            SUM(CASE WHEN subcategoria_revision = 'NA' THEN 1 ELSE 0 END) AS subcategoria_auto_aceptados,
+
+            COUNT(*) FILTER (WHERE grupo_predicho IS NOT NULL) AS grupo_total,
+            SUM(CASE WHEN grupo_revision = 'pendiente' THEN 1 ELSE 0 END) AS grupo_pendientes,
+            SUM(CASE WHEN grupo_revision = 'NA' THEN 1 ELSE 0 END) AS grupo_auto_aceptados
         FROM predicciones
     """)
     with engine.connect() as conn:
@@ -84,6 +93,10 @@ def resumen(usuario: dict = Depends(obtener_usuario_actual)):
             "total": row["subcategoria_total"], "pendientes": row["subcategoria_pendientes"],
             "auto_aceptados": row["subcategoria_auto_aceptados"]
         },
+        "grupo": {
+            "total": row["grupo_total"], "pendientes": row["grupo_pendientes"],
+            "auto_aceptados": row["grupo_auto_aceptados"]
+        }
     }
 
 

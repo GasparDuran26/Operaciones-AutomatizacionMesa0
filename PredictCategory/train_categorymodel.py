@@ -157,7 +157,7 @@ mapa_padre_nombre = dict(zip(cats_padre["cat_padre_id"], cats_padre["category_na
 ids_padre_set     = set(cats_padre["cat_padre_id"].values)
 ids_activas       = set(cats["id"].values)
 
-# Catálogo completo de categorías padre activas (lo que la API debe poder mostrar)
+# Catálogo completo de categorías padre activas lo que la API debe poder mostrar
 catalogo_categorias_activas = sorted(cats_padre["category_name"].dropna().unique().tolist())
 
 # Mapa subcategoría → padre
@@ -224,7 +224,7 @@ pares_tickets = set(zip(data["cliente_nombre"], data["category_name"]))
 fuera_de_relacion = pares_tickets - pares_relacion
 print(f"    Pares vistos en tickets pero ausentes en la relación: {len(fuera_de_relacion):,}")
 
-# MAPA COMPLETO: relación real ∪ observado en tickets (NO depende de lo aprendido)
+# MAPA COMPLETO: relación real ∪ observado en tickets NO depende de lo aprendido
 _tmp = {}
 for cli, cat in pares_relacion | pares_tickets:
     _tmp.setdefault(cli, set()).add(cat)

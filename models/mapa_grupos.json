@@ -1,0 +1,678 @@
+{
+  "por_cliente": {
+    "AEME": {
+      "GCTI - MST - GESTION": 1
+    },
+    "ASC": {
+      "GCTI - MST - GESTION": 1
+    },
+    "ATY": {
+      "GCTI - In Business": 3,
+      "GCTI - MST - GESTION": 3,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Abarrotera Hernandez": {
+      "GCTI - In Business": 1
+    },
+    "Ayuntamiento de Mérida": {
+      "GCTI - In Cloud - Arquitectura": 4,
+      "GCTI - In Cloud - Soporte": 2
+    },
+    "BPSoft": {
+      "GCTI - In Cloud - Arquitectura": 14,
+      "GCTI - MST - GESTION": 2
+    },
+    "Bazar del Dulcero": {
+      "GCTI - In Business": 4,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "Be Grand": {
+      "GCTI - In Cloud - Arquitectura": 37,
+      "GCTI - In Cloud - Soporte": 22,
+      "GCTI - MST - GESTION": 2
+    },
+    "Bepensa": {
+      "GCTI - In Cloud - Arquitectura": 78,
+      "GCTI - MST - GESTION": 7
+    },
+    "CDA": {
+      "GCTI - In Cloud - Arquitectura": 38,
+      "GCTI - MST - GESTION": 9,
+      "GCTI - Desarrollo": 3,
+      "GCTI - Externos": 1
+    },
+    "Cocopesa de la Riviera": {
+      "GCTI - In Cloud - Soporte": 2
+    },
+    "Coimsur": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Compañia Fernandez": {
+      "GCTI - In Cloud - Arquitectura": 88,
+      "GCTI - In Business": 42,
+      "GCTI - MST - GESTION": 7,
+      "GCTI - Externos": 4,
+      "GCTI - In Cloud - Soporte": 2
+    },
+    "Conauto": {
+      "GCTI - MST - GESTION": 46,
+      "GCTI - In Cloud - Arquitectura": 44,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "DESUR": {
+      "GCTI - MST - GESTION": 5,
+      "GCTI - In Cloud - Arquitectura": 3,
+      "GCTI - In Business": 2
+    },
+    "Dekafarma": {
+      "GCTI - In Business": 2
+    },
+    "Don Nico": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "EETISUR": {
+      "GCTI - In Cloud - Arquitectura": 65,
+      "GCTI - MST - GESTION": 6,
+      "GCTI - In Business": 3
+    },
+    "Enkontrol": {
+      "GCTI - In Cloud - Arquitectura": 1343,
+      "GCTI - MST - GESTION": 717,
+      "GCTI - In Cloud - Soporte": 438,
+      "VENTAS GC": 12
+    },
+    "FERRETERA MANDIOLA": {
+      "GCTI - In Cloud - Arquitectura": 80,
+      "GCTI - In Business": 24,
+      "GCTI - In Cloud - Soporte": 19,
+      "GCTI - MST - GESTION": 12,
+      "GCTI - Externos": 3
+    },
+    "FINBE": {
+      "GCTI - MST - GESTION": 193,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Falco": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Gconsultores": {
+      "GCTI - In Cloud - Arquitectura": 853,
+      "GCTI - MST - GESTION": 271,
+      "GCTI - In Business": 255,
+      "GCTI - Desarrollo": 30,
+      "GCTI - In Cloud - Soporte": 21,
+      "VENTAS GC": 14,
+      "GCTI - Externos": 9,
+      "UNIR - Soporte": 1
+    },
+    "Gobierno del estado de Yucatán": {
+      "GCTI - MST - GESTION": 47,
+      "GCTI - In Cloud - Arquitectura": 41,
+      "GCTI - In Cloud - Soporte": 13,
+      "GCTI - In Business": 2
+    },
+    "Grupo Crio": {
+      "GCTI - MST - GESTION": 3
+    },
+    "Grupo Ordoñez": {
+      "GCTI - MST - GESTION": 19,
+      "GCTI - Externos": 16,
+      "GCTI - In Business": 14,
+      "GCTI - In Cloud - Arquitectura": 7
+    },
+    "Haddad": {
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "Harold Suarez": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Hogares Promociones": {
+      "GCTI - In Cloud - Arquitectura": 19
+    },
+    "INTERALUM": {
+      "GCTI - In Business": 19,
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - MST - GESTION": 2
+    },
+    "ITC México": {
+      "GCTI - In Business": 8
+    },
+    "Industrias Nigua": {
+      "GCTI - MST - GESTION": 2
+    },
+    "Inmobiliaria": {
+      "GCTI - MST - GESTION": 2
+    },
+    "Innovaforce": {
+      "GCTI - MST - GESTION": 16,
+      "GCTI - In Cloud - Arquitectura": 15,
+      "GCTI - In Business": 1
+    },
+    "Kananfleet": {
+      "GCTI - In Cloud - Soporte": 24,
+      "GCTI - In Cloud - Arquitectura": 22,
+      "GCTI - In Business": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "La Lupita": {
+      "GCTI - In Business": 2,
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "Lightstyle": {
+      "GCTI - In Business": 21,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "MEGAMEDIA (IC)": {
+      "GCTI - In Business": 142
+    },
+    "Mac Store": {
+      "GCTI - MST - GESTION": 1
+    },
+    "Mera Corporation": {
+      "GCTI - MST - GESTION": 2,
+      "VENTAS GC": 1
+    },
+    "Monarch": {
+      "GCTI - In Cloud - Arquitectura": 8
+    },
+    "Niplito": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "OMEGA": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PC Users": {
+      "GCTI - MST - GESTION": 1
+    },
+    "Palace Resorts": {
+      "GCTI - In Business": 1
+    },
+    "Petromayab": {
+      "GCTI - In Business": 149,
+      "GCTI - In Cloud - Arquitectura": 40,
+      "GCTI - MST - GESTION": 26,
+      "GCTI - Desarrollo": 16,
+      "GCTI - Externos": 2
+    },
+    "Polpusa": {
+      "GCTI - In Business": 18,
+      "GCTI - Externos": 1
+    },
+    "Printel": {
+      "GCTI - MST - GESTION": 1
+    },
+    "Proalmex": {
+      "GCTI - In Business": 69,
+      "GCTI - MST - GESTION": 5,
+      "GCTI - Externos": 2,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "Pronat": {
+      "GCTI - In Business": 21,
+      "GCTI - Externos": 3
+    },
+    "Puntos": {
+      "GCTI - In Business": 100,
+      "GCTI - In Cloud - Arquitectura": 73,
+      "GCTI - MST - GESTION": 5
+    },
+    "Rivelti": {
+      "GCTI - MST - GESTION": 8,
+      "GCTI - In Business": 1
+    },
+    "SADASI": {
+      "GCTI - In Cloud - Arquitectura": 91,
+      "GCTI - In Cloud - Soporte": 2
+    },
+    "SAGOS": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "Secretaria de Finanzas Edomex": {
+      "GCTI - In Business": 1
+    },
+    "Secretaria de Salud Qroo": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "TERE CAZOLA": {
+      "GCTI - In Business": 8,
+      "GCTI - Desarrollo": 3,
+      "GCTI - MST - GESTION": 2
+    },
+    "Telered": {
+      "GCTI - MST - GESTION": 25,
+      "GCTI - Desarrollo": 11,
+      "GCTI - In Business": 7,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "UADY": {
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "UNIR": {
+      "UNIR - Soporte": 2132,
+      "GCTI - In Cloud - Arquitectura": 41,
+      "GCTI - MST - GESTION": 28,
+      "GCTI - In Business": 9,
+      "GCTI - In Cloud - Soporte": 3,
+      "GCTI - Desarrollo": 2
+    },
+    "VIVE": {
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "Vertical Knits": {
+      "GCTI - In Business": 24
+    },
+    "Veterinaria y Agroquimica": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "Xcaret": {
+      "GCTI - MST - GESTION": 4
+    },
+    "cic-sa": {
+      "GCTI - MST - GESTION": 7,
+      "GCTI - In Cloud - Arquitectura": 3,
+      "GCTI - In Cloud - Soporte": 2,
+      "GCTI - In Business": 1
+    },
+    "jjalimentos": {
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "prueba": {
+      "GCTI - In Cloud - Arquitectura": 16
+    }
+  },
+  "por_categoria_padre": {
+    "AEME 01. Apoyo administrativo": {
+      "GCTI - MST - GESTION": 1
+    },
+    "BPsoft 01. Administración de infraestructura azure.": {
+      "GCTI - In Cloud - Arquitectura": 14,
+      "GCTI - MST - GESTION": 2
+    },
+    "Begrand 01. Fallos en infraestructura Azure": {
+      "GCTI - In Cloud - Arquitectura": 17
+    },
+    "Begrand 02. Administración de infraestructura Azure": {
+      "GCTI - In Cloud - Arquitectura": 29,
+      "GCTI - In Cloud - Soporte": 21,
+      "GCTI - MST - GESTION": 2
+    },
+    "CONAUTO 01. Equipo de computo": {
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "CONAUTO 02. Correo electronico": {
+      "GCTI - MST - GESTION": 3,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "CONAUTO 06. Sistema progress": {
+      "GCTI - MST - GESTION": 5
+    },
+    "CONAUTO 09. Soporte a SIPRODI": {
+      "GCTI - MST - GESTION": 2
+    },
+    "CONAUTO 14. Soporte a SAPS": {
+      "GCTI - MST - GESTION": 1
+    },
+    "CONAUTO 15. Herramientas de colaboración (O365)": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "CONAUTO 16. Soporte a PROLEASE NET": {
+      "GCTI - MST - GESTION": 7
+    },
+    "CONAUTO 18. Tareas Internas": {
+      "GCTI - MST - GESTION": 3
+    },
+    "CONAUTO 20. Soporte CDFI": {
+      "GCTI - MST - GESTION": 11
+    },
+    "CONAUTO 23 Soporte a Infraestructura": {
+      "GCTI - In Cloud - Arquitectura": 37,
+      "GCTI - MST - GESTION": 9,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "ENKONTROL 01. Administración de infraestructura azure": {
+      "GCTI - In Cloud - Arquitectura": 1387,
+      "GCTI - MST - GESTION": 717,
+      "GCTI - In Cloud - Soporte": 437,
+      "VENTAS GC": 12
+    },
+    "FERNANDEZ 01. SAP": {
+      "GCTI - In Business": 3,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "FINBE01. Servicios de digitalizacion.": {
+      "GCTI - MST - GESTION": 195,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "Ferreterias Mandiola 01. Soporte en infraestructura": {
+      "GCTI - In Cloud - Arquitectura": 3
+    },
+    "Ferreterias Mandiola 02. Soporte SAP": {
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - In Business": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI 01. Apoyo administrativo": {
+      "GCTI - In Cloud - Arquitectura": 287,
+      "GCTI - MST - GESTION": 65,
+      "GCTI - In Business": 51,
+      "GCTI - Desarrollo": 4,
+      "GCTI - Externos": 2,
+      "VENTAS GC": 2,
+      "UNIR - Soporte": 1
+    },
+    "GCTI 02. Windows Server": {
+      "GCTI - In Cloud - Arquitectura": 40,
+      "GCTI - Externos": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI 03. Correo Electrónico": {
+      "GCTI - In Cloud - Arquitectura": 51,
+      "GCTI - MST - GESTION": 13
+    },
+    "GCTI 04. Escritorios virtuales": {
+      "GCTI - In Cloud - Arquitectura": 13,
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI 07. Monitoreo": {
+      "GCTI - In Cloud - Arquitectura": 23,
+      "GCTI - MST - GESTION": 2
+    },
+    "GCTI 08. Nomipaq": {
+      "GCTI - In Cloud - Arquitectura": 19,
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI 11. Soporte a SAP": {
+      "GCTI - In Business": 235,
+      "GCTI - In Cloud - Arquitectura": 38,
+      "GCTI - MST - GESTION": 11,
+      "GCTI - Externos": 4
+    },
+    "GCTI 12. Servicio de Impresión": {
+      "GCTI - MST - GESTION": 5
+    },
+    "GCTI 15. Sharefile": {
+      "GCTI - In Cloud - Arquitectura": 4,
+      "GCTI - MST - GESTION": 2
+    },
+    "GCTI 16. Sharepoint": {
+      "GCTI - In Cloud - Arquitectura": 32,
+      "GCTI - MST - GESTION": 6,
+      "GCTI - Desarrollo": 1
+    },
+    "GCTI 17. Soporte a equipo de cómputo personal": {
+      "GCTI - MST - GESTION": 32,
+      "GCTI - In Cloud - Arquitectura": 9,
+      "GCTI - In Business": 1
+    },
+    "GCTI 22. Ventas": {
+      "GCTI - In Cloud - Arquitectura": 172,
+      "GCTI - MST - GESTION": 96,
+      "GCTI - In Business": 56,
+      "VENTAS GC": 13,
+      "GCTI - Desarrollo": 9,
+      "GCTI - Externos": 2
+    },
+    "GCTI 24. Proyectos": {
+      "GCTI - In Business": 42,
+      "GCTI - In Cloud - Arquitectura": 17,
+      "GCTI - MST - GESTION": 11,
+      "GCTI - Desarrollo": 8
+    },
+    "GCTI. CC-Base de Datos": {
+      "GCTI - MST - GESTION": 6,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "GCTI. CC-Correo Electronico": {
+      "GCTI - In Cloud - Arquitectura": 11
+    },
+    "GCTI. CC-Firewall": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "GCTI. CC-Internet": {
+      "GCTI - In Cloud - Arquitectura": 5
+    },
+    "GCTI. CC-Red LAN e Inalámbrica": {
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI. CC-Repositorios de Información": {
+      "GCTI - In Cloud - Arquitectura": 4
+    },
+    "GCTI. CC-Servidores": {
+      "GCTI - In Cloud - Arquitectura": 21,
+      "GCTI - In Business": 3,
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI. CC-Telefonía": {
+      "GCTI - MST - GESTION": 1
+    },
+    "GCTI. Servicios de Infraestructura": {
+      "GCTI - In Cloud - Arquitectura": 78,
+      "GCTI - MST - GESTION": 38,
+      "GCTI - In Cloud - Soporte": 18,
+      "GCTI - Desarrollo": 15,
+      "GCTI - In Business": 1
+    },
+    "GESTI 01. Servicios Varios": {
+      "GCTI - In Cloud - Arquitectura": 5,
+      "GCTI - MST - GESTION": 2
+    },
+    "GESTI 01.Herramienta de Tickets ITSM": {
+      "GCTI - MST - GESTION": 20,
+      "GCTI - In Business": 7,
+      "GCTI - In Cloud - Arquitectura": 5
+    },
+    "GESTI 02. Compras": {
+      "GCTI - In Cloud - Arquitectura": 42,
+      "GCTI - In Cloud - Soporte": 12,
+      "GCTI - MST - GESTION": 11,
+      "GCTI - In Business": 1
+    },
+    "Gestion de compras": {
+      "GCTI - MST - GESTION": 3,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "INTEGRA01. Apoyo administrativo": {
+      "GCTI - In Business": 1,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "INTEGRA11. SAP": {
+      "GCTI - In Cloud - Arquitectura": 6,
+      "GCTI - In Business": 5
+    },
+    "INTEGRA22. Tickets internos": {
+      "GCTI - In Cloud - Arquitectura": 30,
+      "GCTI - In Business": 12,
+      "GCTI - MST - GESTION": 2
+    },
+    "KANANFLEET 01. Administración de infraestructura azure": {
+      "GCTI - In Cloud - Arquitectura": 15,
+      "GCTI - In Cloud - Soporte": 10
+    },
+    "MST Especializada.- SAP": {
+      "GCTI - In Business": 81,
+      "GCTI - Externos": 9,
+      "GCTI - MST - GESTION": 3,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "PETROMAYAB 01. Apoyo administrativo": {
+      "GCTI - In Business": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "PUNTOS01. Bluecoat": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS02. CommVault": {
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - MST - GESTION": 1
+    },
+    "PUNTOS03. Corporater EPM": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS04. Cotizacion": {
+      "GCTI - In Cloud - Arquitectura": 4,
+      "GCTI - In Business": 1
+    },
+    "PUNTOS05. Directorio activo": {
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - In Business": 1
+    },
+    "PUNTOS06. Exchange": {
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "PUNTOS07. Microstrategy": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS11. Servicio IIS": {
+      "GCTI - In Cloud - Arquitectura": 4,
+      "GCTI - In Cloud - Soporte": 2
+    },
+    "PUNTOS12. Servicios de infraestructura": {
+      "GCTI - In Cloud - Arquitectura": 487,
+      "GCTI - MST - GESTION": 98,
+      "GCTI - In Business": 67,
+      "GCTI - In Cloud - Soporte": 49,
+      "GCTI - Desarrollo": 12,
+      "GCTI - Externos": 12
+    },
+    "PUNTOS13. Sharefile": {
+      "GCTI - MST - GESTION": 2,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS16. Soporte citrix MDM": {
+      "GCTI - In Cloud - Arquitectura": 13,
+      "GCTI - Externos": 1
+    },
+    "PUNTOS18. Soporte cristal reports": {
+      "GCTI - In Business": 1,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS19. Soporte hyper-V": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS23. Soporte SAP": {
+      "GCTI - In Business": 183,
+      "GCTI - In Cloud - Arquitectura": 29,
+      "GCTI - MST - GESTION": 21,
+      "GCTI - Externos": 10
+    },
+    "PUNTOS24. Soporte SQL": {
+      "GCTI - In Business": 5,
+      "GCTI - In Cloud - Arquitectura": 3
+    },
+    "PUNTOS25. Soporte web interface": {
+      "GCTI - In Cloud - Arquitectura": 3
+    },
+    "PUNTOS28. Soporte XenServer": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS30. VWARE ESX": {
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "PUNTOS31. Windows server": {
+      "GCTI - In Cloud - Arquitectura": 7
+    },
+    "Proyectos": {
+      "GCTI - In Business": 171,
+      "GCTI - MST - GESTION": 22,
+      "GCTI - In Cloud - Arquitectura": 13,
+      "GCTI - Desarrollo": 3,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "Servicio de Aplicaciones Administrativa": {
+      "GCTI - In Business": 9,
+      "GCTI - MST - GESTION": 1
+    },
+    "TELERED 01. Proactivanet": {
+      "GCTI - MST - GESTION": 18,
+      "GCTI - Desarrollo": 6,
+      "GCTI - In Business": 2,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "TELERED 02 FrontEnd": {
+      "GCTI - Desarrollo": 5,
+      "GCTI - In Business": 5,
+      "GCTI - MST - GESTION": 5,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "UNIR01. Soporte a Equipo de Cómputo Personal": {
+      "UNIR - Soporte": 441,
+      "GCTI - In Cloud - Arquitectura": 2
+    },
+    "UNIR02. Administración de Office 365": {
+      "UNIR - Soporte": 1322,
+      "GCTI - In Cloud - Arquitectura": 31,
+      "GCTI - MST - GESTION": 9,
+      "GCTI - In Business": 1,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "UNIR03. Servicio de Infraestructura (Primer Nivel)": {
+      "UNIR - Soporte": 40,
+      "GCTI - MST - GESTION": 1
+    },
+    "UNIR04. Administración de Servidores (Primer Nivel)": {
+      "UNIR - Soporte": 8,
+      "GCTI - In Business": 6,
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - MST - GESTION": 2
+    },
+    "UNIR05. Servicio de Atención al Centro de Cómputo": {
+      "UNIR - Soporte": 32
+    },
+    "UNIR07. Administración de Servicios de video vigilacia": {
+      "UNIR - Soporte": 27
+    },
+    "UNIR08. Soporte de Reloj checador": {
+      "UNIR - Soporte": 15
+    },
+    "UNIR10. Administración del File Server": {
+      "UNIR - Soporte": 11,
+      "GCTI - In Cloud - Arquitectura": 2,
+      "GCTI - MST - GESTION": 1
+    },
+    "UNIR11. Servicio de Escritorios Virtuales": {
+      "UNIR - Soporte": 2,
+      "GCTI - In Cloud - Arquitectura": 1
+    },
+    "UNIR12 Servicio de Respaldo de Información": {
+      "UNIR - Soporte": 155
+    },
+    "UNIR13. Administración de Dominios": {
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - In Cloud - Soporte": 1,
+      "UNIR - Soporte": 1
+    },
+    "UNIR14. Servicio de gestion de proyectos": {
+      "GCTI - MST - GESTION": 4,
+      "GCTI - Desarrollo": 1,
+      "GCTI - In Business": 1
+    },
+    "UNIR15 Servicio de apoyo actividades administrativas": {
+      "UNIR - Soporte": 15,
+      "GCTI - MST - GESTION": 6,
+      "GCTI - Desarrollo": 1,
+      "GCTI - In Cloud - Soporte": 1
+    },
+    "UNIR16. Servicio de Internet": {
+      "UNIR - Soporte": 40,
+      "GCTI - In Cloud - Arquitectura": 1,
+      "GCTI - MST - GESTION": 1
+    },
+    "UNIR17. Soporte a aplicaciones": {
+      "UNIR - Soporte": 21,
+      "GCTI - MST - GESTION": 2,
+      "GCTI - In Business": 1
+    },
+    "UNIR18. Aplicaciones Académicas": {
+      "GCTI - MST - GESTION": 2,
+      "UNIR - Soporte": 2
+    },
+    "creacion rapida": {
+      "GCTI - In Cloud - Arquitectura": 3
+    }
+  }
+}
